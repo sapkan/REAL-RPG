@@ -263,7 +263,7 @@ const beats=[
   "lines": [
    [
     "Cokie",
-    "Put that paper away, monsieur. I’ve had quite enough of the Warden’s business."
+    "Oh là. Put that deed away. I’m off the Warden’s payroll, and I’d like to stay that way."
    ],
    [
     "Rowan",
@@ -271,7 +271,7 @@ const beats=[
    ],
    [
     "Cokie",
-    "Alive? She was singing loud enough to wake the bishop. And look what that swine gave me to deliver."
+    "Mais oui. She was singing over the guards to keep the others calm. Here, look what that pig paid me to carry."
    ],
    [
     "Narrator",
@@ -279,7 +279,7 @@ const beats=[
    ],
    [
     "Cokie",
-    "I heard him tell the bell keeper to flood the lower cells at sundown. He’s had the death notices written in advance."
+    "He told the bell keeper to flood the lower cells at sundown. Those letters say they’re dead already. That’s how you know a man’s in a hurry."
    ],
    [
     "Rowan",
@@ -287,7 +287,7 @@ const beats=[
    ],
    [
     "Cokie",
-    "Ask Nodles at the parish kitchen. She slipped him a message in an empty bowl. I carried it myself. No charge."
+    "Try Nodles at the parish kitchen. Randios hid a message in an empty bowl and I brought it to him. A free delivery, even. Don’t tell my clients."
    ]
   ],
   "note": "The Warden plans to flood the cells at sundown. Randios got a message out to Nodles, the parish cook east of here."

@@ -12,7 +12,7 @@ const items={
 const roadFriends={
  Dobby:[12,'Takes 20% of every blow for you.','“Behind me.”'],
  Bilbo:[5,'Finds shortcuts on safe roads. Travel 20% faster away from danger. He stays in town when trouble starts.','“I know a shorter way. Come on!”'],
- Cokie:[10,'Bites for 80% of your power up to once every 1.3 seconds.','“After you, monsieur. I prefer the ankles.”']
+ Cokie:[10,'Bites for 80% of your power up to once every 1.3 seconds.','“Vas-y. I’ll take the ankles. Always did prefer the low road.”']
 }
 const xpNeed=()=>150+Math.floor((G.level-1)*3.5)
 function maxLife(){return 100+Armory.stats().life+(G.aid.includes('lantern')?15:0)+7*(G.level-1)+(lesson('iron')?22:lesson('marrow')?18:0)+(G.lining||0)*5}
@@ -77,7 +77,28 @@ const packHerbs=[
  ['Briar pear','Mix with kingfoil for hare’s cordial. Travel 30% faster for three minutes.'],
  ['Moon reed','Simmer with a lantern cap to recover 3 life per second for three minutes.']
 ]
+let hideIcon
+function rabbitHideIcon(){
+ if(hideIcon)return hideIcon
+ const ctx=canvas(48,48).getContext('2d')
+ ctx.lineJoin='round';ctx.lineCap='round'
+ function part(d,fill,stroke,width=1.6){
+   const shape=new Path2D(d)
+   if(fill){ctx.fillStyle=fill;ctx.fill(shape)}
+   if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke(shape)}
+ }
+ // A pale fur rim around a soft russet pelt, pegged out for drying.
+ part('M21 5L27 5L31 10L40 7L43 11L38 19L35 20L35 26L40 34L38 42L33 43L27 37L24 41L17 38L10 43L6 38L9 31L13 26L12 19L7 16L5 10L10 7L17 11Z','#ad764c','#20161b',2.5)
+ part('M22 6L27 6L30 13L40 9L37 15L33 17L34 26L37 35L34 39L30 34L24 37L18 33L11 39L9 36L15 27L14 17L8 13L9 9L17 13Z','#e8c392')
+ part('M23 7L26 12L29 15L33 14L30 18L30 24L34 33L28 31L24 34L20 31L15 34L19 25L17 17L14 14L21 14Z','#b07850')
+ part('M23 13L27 17L26 22L28 29L24 31L21 27L22 20Z','#7f4c39')
+ part('M9 10L13 12M22 7L18 13M14 22L15 26L11 32M18 35L23 38M35 14L39 10',null,'#ffe9bf',2)
+ hideIcon=ctx.canvas.toDataURL()
+ return hideIcon
+}
+const rabbitHidePrice=2
 function packDrawing(key){
+ if(key==='rabbitHide')return rabbitHideIcon()
  if(items[key])return relicIcon(key)
  const food=TownFood.icon(key)
  if(food)return food
@@ -87,7 +108,7 @@ function packDrawing(key){
  const kind=+key.slice(1)
  return enamelURL(['leaf','cap','ore','pear','reed'][kind],['#8ebc5c','#e6653c','#61aad9','#ea972e','#68cdb2'][kind])
 }
-function bag(selected){
+function packContents(){
  const equipped=k=>k===G.weapon||k===G.charm
  const pack=[],catalog={}
  for(const k of G.items){
@@ -110,11 +131,19 @@ function bag(selected){
   catalog.geenie={name:'Geenie',rarity:'Common',slot:'snack',qty:G.geenies,desc:'Gain +1 Strength and +1 Intellect for 5 minutes. Eating another refreshes the duration.'}
   pack.push('geenie')
  }
+ if(G.rabbitHides>0){
+  catalog.rabbitHide={name:'Rabbit Hide',slot:'material',qty:G.rabbitHides,rarity:'Common',desc:'A soft pelt with a pale belly. Sell it to a trader for '+Money.label(rabbitHidePrice)+'.'}
+  pack.push('rabbitHide')
+ }
  TownFood.inventory(pack,catalog)
  packHerbs.forEach(([name,desc],i)=>{
   const qty=G.pantry?.[i]
   if(qty>0){catalog['h'+i]={name,qty,desc,slot:'ingredient',rarity:'Common'};pack.push('h'+i)}
  })
+ return {catalog,pack,equipped}
+}
+function bag(selected){
+ const {catalog,pack,equipped}=packContents()
  for(const k of Object.keys(catalog))catalog[k].url=packDrawing(k)
  const slot=k=>{
   if(!k)return '<span class="bagTile vacant" aria-hidden="true"></span>'
@@ -237,6 +266,7 @@ function loot(o){
  Money.credit(coins);G.tonics+=brews
  if(gear&&!G.items.includes(k))G.items.push(k)
  save();sound('loot')
- const buttons=gear?[['Equip '+gear.name,()=>wear(k)]]:[]
- modal(gear?'A rare find':'A traveller’s cache',(gear?gearPreview('<small>Try it on</small>'+gearText(k,true),k):'')+ico('coin')+' '+Money.label(coins)+(brews?' &nbsp; '+ico('potion')+' 1 tonic':''),[...buttons,['Backpack',bag]])
+ if(!gear)return
+ const buttons=[['Equip '+gear.name,()=>wear(k)]]
+ modal('A rare find',gearPreview('<small>Try it on</small>'+gearText(k,true),k)+ico('coin')+' '+Money.label(coins),[...buttons,['Backpack',bag]])
 }

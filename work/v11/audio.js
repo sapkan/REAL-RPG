@@ -3,6 +3,7 @@
 const lowRoadScore=(()=>{
  let ac,bus,effects,echo,noise,tick,next,step=0,running=false,area='Thornwall Gate',combat=false
  let effectGain=.83,score,strings,clarinets,danger,harps,horns,windTime=0,volume=.8
+ let titleBar=0
  const hz=n=>440*2**((n-69)/12), random=Math.random,played={}
  // Low outdoor sound beds stay with effects, separate from the chamber score.
  const airBeds={
@@ -103,13 +104,16 @@ const lowRoadScore=(()=>{
  function setup(){
   let AC=window.AudioContext||window.webkitAudioContext
   if(!AC)return false
-  ac=new AC()
+  try{ac=new AC()}catch{return false}
   // Mobile Safari may interrupt the graph after backgrounding. Retry on focus
   // and on the next real gesture, without overriding an explicit mute.
-  for(const ev of ['focus','pageshow','pointerdown','keydown','touchend'])
+  for(const ev of ['focus','pageshow','pointerup','keydown','touchend'])
    window.addEventListener(ev,wake,{capture:true,passive:true})
   document.addEventListener('visibilitychange',wake)
-  ac.onstatechange=schedule
+  ac.onstatechange=()=>{
+   schedule()
+   window.dispatchEvent(new Event('road-audio-state'))
+  }
   const limit=ac.createDynamicsCompressor()
   limit.threshold.value=-13;limit.ratio.value=5;limit.attack.value=.006;limit.release.value=.25
   bus=ac.createGain();bus.gain.value=0;bus.connect(limit).connect(ac.destination)
@@ -119,7 +123,6 @@ const lowRoadScore=(()=>{
   tail.gain.value=.19;damp.frequency.value=1860
   echo.connect(damp).connect(tail);tail.connect(effects);tail.connect(echo)
   orchestra()
-  readyInstruments()
   noise=ac.createBuffer(1,ac.sampleRate*12,ac.sampleRate)
   let d=noise.getChannelData(0)
   for(let j=0;j<d.length;j++)d[j]=random()*2-1
@@ -162,15 +165,36 @@ const lowRoadScore=(()=>{
   voice(t,225,6.1,.023*wind,'air',2.15,285,-.26,false)
   voice(t,860,6.1,.017*water,'air',2.1,975,.33,false)
  }
- let samples,decoding=false
+ let samples,decoding=false,decodeFailed=false
  function readyInstruments(){
-  if(samples||decoding||typeof library==='undefined')return
+  if(samples||decoding||decodeFailed)return
+  if(typeof library==='undefined'){decodeFailed=true;return}
   decoding=true
-  const bytes=Uint8Array.from(atob(library),c=>c.charCodeAt(0))
-  ac.decodeAudioData(bytes.buffer,buffer=>{samples=buffer;schedule()},()=>{decoding=false})
+  const fail=()=>{decoding=false;decodeFailed=true;schedule()}
+  try{
+   const bytes=Uint8Array.from(atob(library),c=>c.charCodeAt(0))
+   ac.decodeAudioData(bytes.buffer,buffer=>{decoding=false;samples=buffer;schedule()},fail)?.catch(fail)
+  }catch{fail()}
+ }
+ // Keep the same written music on engines that cannot decode the recordings.
+ function fallbackNote(kind,n,t,dur,v,section){
+  const tone=ac.createOscillator(),envelope=ac.createGain(),level=envelope.gain
+  const plucked=kind==='harp'||kind==='pizz'||kind==='bell'
+  tone.type=kind==='wood'||kind==='bell'?'sine':'triangle'
+  tone.frequency.value=hz(n)
+  const peak=v*(kind==='wood'?.18:plucked?.10:.065)
+  const end=t+dur
+  level.setValueAtTime(0,t)
+  level.linearRampToValueAtTime(peak,t+Math.min(plucked?.014:.16,dur*.26))
+  level.setTargetAtTime(plucked?.00001:peak*.57,t+dur*.34,Math.max(.025,dur*.25))
+  level.setTargetAtTime(0,t+dur*.76,Math.max(.015,dur*.07))
+  tone.connect(envelope)
+  envelope.connect(section)
+  tone.start(t)
+  tone.stop(end+.02)
  }
  function playNote(kind,n,t,dur,v,pan,section,soft=false){
-  if(!samples)return
+  if(!samples){if(decodeFailed&&dur>.04&&v>0)fallbackNote(kind,n,t,dur,v,section);return}
   const struck=kind==='harp'||kind==='bell'||kind==='pizz'
   const bank=chairs[kind]
   const sample=bank.reduce((a,b)=>Math.abs(a[0]-n)<=Math.abs(b[0]-n)?a:b)
@@ -203,7 +227,38 @@ const lowRoadScore=(()=>{
   }else env.connect(section)
   src.start(t,start);src.stop(end+.005)
  }
+ function titleMusic(t){
+  const bar=titleBar++%8
+  const [key,...melody]=fordScore.bars[bar]
+  const [root,fifth,third]=fordScore.harmony[key]
+  const unit=bar===7?.34:.305
+  const crest=[.96,.89,1,.91,1.05,.98,1.08,.94][bar]
+  function note(kind,pitch,beat,length,gain,pan,desk){
+   playNote(kind,pitch,t+beat*unit,length*unit,gain*crest,pan,desk)
+  }
+  // A lilting six-eight pulse under the familiar opening phrase.
+  note('cello',root,0,5.55,.174,-.18,strings)
+  note('pizz',root+12,0,.84,.142,-.22,strings)
+  note('pizz',fifth-12,3,.72,.105,.19,strings)
+  note('fiddle',third,0,5.75,.104,.16,strings)
+  note('horn',bar===7?root+12:fifth,.12,bar===7?5.8:3.7,.105,.26,horns)
+  for(const [beat,pitch] of [[0,root+12],[1,third],[2,fifth],[3,third],[4,fifth]]){
+   note('harp',pitch,beat,.94,beat%3===0?.094:.064,-.29,harps)
+  }
+  if(bar===0||bar===7)note('bell',root+24,0,3.8,.055,.25,harps)
+  let beat=0
+  for(let i=0;i<melody.length;i+=2){
+   const pitch=melody[i],length=melody[i+1]
+   if(pitch){
+    note('wood',pitch,beat+.025,length-.08,beat===0?.232:.196,.03,clarinets)
+    if(length>=2)note('fiddle',pitch,beat+.10,length-.18,.130,-.16,strings)
+   }
+   beat+=length
+  }
+  return unit*6
+ }
  function music(t){
+  if(document.querySelector('#welcome:not([hidden]), #creator:not([hidden])'))return titleMusic(t)
   commitArrangement(t)
   const bar=step%fordScore.bars.length,measure=bar%8
   const [key,...melody]=fordScore.bars[bar]
@@ -292,7 +347,7 @@ const lowRoadScore=(()=>{
   if(!running||ac.state!=='running')return
   let now=ac.currentTime
   if(next<now)next=now+.018
-  if(samples&&!filmBus)while(next<now+.23)next+=music(next)
+  if((samples||decodeFailed)&&!filmBus)while(next<now+.23)next+=music(next)
   if(!filmBus&&windTime<now+.22){
    ambience(now+.04)
    windTime=now+2.18
@@ -300,7 +355,9 @@ const lowRoadScore=(()=>{
  }
  function wake(){
   if(!running||!ac||document.hidden)return
-  if(ac.state==='suspended'||ac.state==='interrupted')ac.resume().then(schedule).catch(()=>{})
+  if(ac.state==='suspended'||ac.state==='interrupted'){
+   try{Promise.resolve(ac.resume()).then(schedule).catch(()=>{})}catch{}
+  }
   else schedule()
  }
  function sound(event){
@@ -314,8 +371,11 @@ const lowRoadScore=(()=>{
    if(running)return wake()
    running=true;next=Math.max(next||0,ac.currentTime+.014)
    bus.gain.setTargetAtTime(1.64,ac.currentTime,.012)
-   if(!samples)readyInstruments()
-   wake();tick=setInterval(schedule,75)
+   wake()
+   tick=setInterval(schedule,75)
+   if(ac.state==='running')window.dispatchEvent(new Event('road-audio-state'))
+   // Keep decoding work out of the trusted touch event that resumes audio.
+   setTimeout(readyInstruments,0)
    return
   }
   if(!running)return
@@ -324,6 +384,7 @@ const lowRoadScore=(()=>{
   if(t-(played[event]??-2)<({hit:.07,foot:.16,water:.18,talk:.1,click:.055}[event]||.035))return
   played[event]=t
   switch(event){
+   case 'swing':voice(t,980+random()*240,.20,.069,'air',.038,325,-.1,false);break
    case 'hit':
     voice(t,1460+random()*620,.18,.145,'air',.004,370,-.1,false)
     voice(t+.008,436,.24,.33,'air',.005,144,.08,false)
@@ -352,7 +413,7 @@ const lowRoadScore=(()=>{
    case 'bell':case 'low':case 'middle':case 'high':chime(t,({bell:62,low:55,middle:62,high:69})[event],.123);break
   }
  }
- return {filmScore,sound,audioZone,musicLevel,effectsLevel,effectsBus:()=>running&&ac?.state==='running'?effects:null}
+ return {filmScore,sound,audioZone,musicLevel,effectsLevel,audible:()=>running&&ac?.state==='running',effectsBus:()=>running&&ac?.state==='running'?effects:null}
 })()
 function sound(event){lowRoadScore.sound(event)}
 function audioZone(area,fighting){lowRoadScore.audioZone(area,fighting)}

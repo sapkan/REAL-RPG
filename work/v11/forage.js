@@ -133,7 +133,7 @@ const Forage=(()=>{
   G.pantry??={};G.pantry[i]=count(i)+1
   G.fieldNotes??={};G.fieldNotes[i]=true
   save();sound('loot')
-  toast('+1 '+names[i]+(first?i===0?' · Brew a healing tonic at a campfire':' · Cook at a campfire':''))
+  if(first)toast(i===0?'Brew a healing tonic at a campfire.':'Cook with '+names[i].toLowerCase()+' at a campfire.')
  }
  function log(){
   const active=G.buffTime>0&&recipes.find(r=>r[2]&&r[2]===G.buff)

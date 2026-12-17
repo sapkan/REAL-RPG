@@ -216,6 +216,8 @@ villagers.forEach(id=>points[id].type=points[id].label)
 plant('bell',3429,584)
 sizes.skiff=[32,8]
 const critters=[]
+const rabbitLife=12
+const livingRabbits=()=>G.below?[]:critters.filter(o=>o.type==='Hare'&&o.hp>0)
 // A second, coarse index is used for painting. Collision footprints stay in
 // the fine grid, so distant groves never add to local movement or draw costs.
 const blocks=new Map()
@@ -275,8 +277,16 @@ function wild(){
    const arr=fields[biome(X,Y)]
    add(arr[int(arr.length)],X,Y)
  }
- for(const r of trails)for(let i=1;i<r.length;i+=4){
+ for(const [trail,r] of trails.entries())for(let i=1;i<r.length;i+=4){
   const x=r[i]+int(90)-45,y=r[i+1]+int(90)-45
-  if(!solid(x,y)&&y>1350)critters.push({type:x>5200&&x<8900&&y<6000?'Hen':'Hare',x,y,homeX:x,homeY:y,dir:int(3),wait:0})
+  if(!solid(x,y)&&y>1350){
+   const type=x>5200&&x<8900&&y<6000?'Hen':'Hare'
+   const animal={type,x,y,homeX:x,homeY:y,dir:int(3),wait:0,wild:true}
+   if(type==='Hare'){
+    const id=trail+':'+i
+    Object.assign(animal,{id,hp:G.rabbitRespawns?.[id]?0:rabbitLife,max:rabbitLife})
+   }
+   critters.push(animal)
+  }
  }
 }

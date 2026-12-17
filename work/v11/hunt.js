@@ -31,11 +31,11 @@ const Hunt=(()=>{
  const health={H:81,K:139,S:103,W:74}
  const state=()=>G.hunt||(G.hunt={})
  const wins=i=>state()['wins'+i]||0
- const known=i=>wins(i)>0||state().live?.i===i||!!state()['met'+i]
+ const active=()=>state().live||state().paused
+ const known=i=>wins(i)>0||active()?.i===i||!!state()['met'+i]
  const reward=i=>wins(i)?12+i*3:36+i*10+(i>=2?Money.silvPerGold:0)
  const payout=i=>Money.label(reward(i))+' · 1 tonic'
- const active=()=>state().live
- let delay=0,pulse=0,flare=0,flame=false
+ let flare=0
  function layout(j){
    let best=-Infinity,result
    // Search from the scaled landmark outwards. A full ring has 16 spawn slots.
@@ -88,18 +88,37 @@ const Hunt=(()=>{
      if(G.slain.includes(id)||enemies.some(e=>e.id===id))return
      const base=a.i===3?226+92*a.wave:health[code]+a.i*9
      const hp=Math.round(base*(1+.15*Math.min(wins(a.i),4)))
-     spawnEnemy(letters[code],pos.x,pos.y,id,'bounty',hp)
+     const foe=spawnEnemy(letters[code],pos.x,pos.y,id,'bounty',hp)
+     const saved=a.foes?.[id]
+     if(saved&&saved.hp>0)Object.assign(foe,saved)
    })
  }
- function purge(){
+ // Only despawn the actors when travelling. Keep the contract and its
+ // G.slain IDs until the player gets paid or explicitly abandons the job.
+ function clearActors(){
    for(let k=enemies.length-1;k>=0;k--)if(String(enemies[k].id).startsWith('hunt:'))enemies.splice(k,1)
+   flare=0
+ }
+ function purge(){
+   clearActors()
    G.slain=G.slain.filter(id=>!String(id).startsWith('hunt:'))
    delete state().live
-   delay=pulse=flare=0;flame=false
+   delete state().paused
+ }
+ function remember(a,foes){
+   a.foes??={}
+   for(const e of foes){
+     const {id,hp,max,level,force,howled}=e
+     if(hp>0)Object.assign(a.foes[id]??={},{hp,max,level,force,howled})
+   }
+ }
+ function complete(a){
+   return a.wave===jobs[a.i].waves.length-1&&ids(a).every(id=>G.slain.includes(id))
  }
  function cancel(){
    const a=active()
    if(!a)return
+   if(complete(a))return finish(a)
    state()['left'+a.i]=true
    state()['met'+a.i]=true
    if(G.tracking?.label===jobs[a.i].name)G.tracking=null
@@ -107,6 +126,7 @@ const Hunt=(()=>{
    toast('Hunt cancelled. Speak to '+jobs[a.i].giver+' to try again.')
  }
  function finish(a){
+   if(a!==active()||!complete(a))return
    const j=jobs[a.i],pay=reward(a.i),xp=wins(a.i)?60:100,paid=payout(a.i)
    delete state()['left'+a.i]
    purge()
@@ -119,21 +139,37 @@ const Hunt=(()=>{
    const a=active()
    if(!a)return
    const j=jobs[a.i],range=dist(p,j.o)
-   if(range>273)return cancel()
-   flare=Math.max(0,flare-dt)
-   if(delay>0){
-     if(flame&&range<33){p.hp=Math.min(maxLife(),p.hp+27);sound('loot');flame=false;toast('The green flame restores up to 27 life.')}
-     delay-=dt
-     if(delay>0)return
-     flame=false
+   if(state().paused){
+     if(range>195)return
+     state().live=a;delete state().paused
+     save();toast('Hunt resumed · '+j.name)
    }
-   const list=ids(a),remaining=list.filter(id=>!G.slain.includes(id))
+   const remaining=ids(a).filter(id=>!G.slain.includes(id))
    if(a.i===2&&a.left>remaining.length)p.sp=Math.min(100,p.sp+(a.left-remaining.length)*18)
    a.left=remaining.length
+   // A last blow can land beyond the clearing. Settle it before checking
+   // distance, including on reload between fallen()'s save and this tick.
+   if(!remaining.length&&a.wave===j.waves.length-1)return finish(a)
+   if(range>273){
+     remember(a,enemies.filter(e=>e.pack==='bounty'))
+     clearActors()
+     state().paused=a;delete state().live
+     save();toast('Hunt paused · Return to '+j.giver+' to continue.')
+     return
+   }
+   flare=Math.max(0,flare-dt)
+   if(a.delay>0){
+     if(a.flame&&range<33){
+       p.hp=Math.min(maxLife(),p.hp+27);sound('loot');a.flame=false
+       save();toast('The green flame restores up to 27 life.')
+     }
+     a.delay-=dt
+     if(a.delay>0)return
+     a.flame=false
+   }
    if(!remaining.length){
-     if(a.wave===j.waves.length-1)return finish(a)
-     a.wave++;a.left=0;delay=2.8;flame=a.i===3
-     toast(flame?'Touch the green flame to heal.':'Next band approaching · '+(a.wave+1)+' / '+j.waves.length)
+     a.wave++;a.left=0;a.delay=2.8;a.flame=a.i===3;a.foes={}
+     toast(a.flame?'Touch the green flame to heal.':'Next band approaching · '+(a.wave+1)+' / '+j.waves.length)
      save();return
    }
    let foes=enemies.filter(e=>remaining.includes(e.id))
@@ -141,17 +177,18 @@ const Hunt=(()=>{
    if(a.i===0&&foes.length===1&&!foes[0].howled){
      const e=foes[0];e.howled=true;e.max+=45;e.hp+=45;toast('The last hound howls. +45 life')
    }
-   if((a.i===1||a.i===4)&&foes.some(e=>e.name==='Scribe')&&(pulse-=dt)<=0){
-     pulse=1;flare=.3
+   if((a.i===1||a.i===4)&&foes.some(e=>e.name==='Scribe')&&(a.pulse=(a.pulse||0)-dt)<=0){
+     a.pulse=1;flare=.3
      for(const e of foes)if(e.name!=='Scribe')e.hp=Math.min(e.max,e.hp+13)
    }
+   remember(a,foes)
  }
  function entries(){
    const a=active(),rows=[]
    jobs.forEach((j,i)=>{
      const live=a?.i===i,left=state()['left'+i]
      if(!live&&!left&&!wins(i))return
-     const status=live?'Bounty · Wave '+(a.wave+1)+' / '+j.waves.length+' · Stay near '+j.giver:(left?'Cancelled':'Completed')+' · '+j.giver+(wins(i)>1?' · '+wins(i)+' wins':'')
+     const status=live?(state().paused?'Paused':'Bounty')+' · Wave '+(a.wave+1)+' / '+j.waves.length+' · '+(state().paused?'Return to ':'')+j.giver:(left?'Cancelled':'Completed')+' · '+j.giver+(wins(i)>1?' · '+wins(i)+' wins':'')
      rows.push({title:j.name,live,status,open:()=>info(i,false)})
    })
    return rows
@@ -166,7 +203,7 @@ const Hunt=(()=>{
     if(known(i))buttons.push([(wins(i)?'✓ ':'')+j.name+' · '+zone(j.o.x,j.o.y),()=>info(i,false)])
    })
    if(G.tracking)buttons.push(['Stop tracking',()=>{G.tracking=null;save()}])
-   if(active())buttons.push(['Leave the current hunt',cancel])
+   if(active())buttons.push(['Abandon the current hunt',cancel])
    buttons.push(['Quest log',journal])
    modal('Bounties',log(),buttons)
  }
@@ -174,13 +211,16 @@ const Hunt=(()=>{
    if(!o.person||!inRange(o))return
    const i=o.job,j=jobs[i],live=active()?.i===i
    if(!known(i)){state()['met'+i]=true;save()}
-   const line=live?'Stay close. They’ll slip past us if you leave.':wins(i)?'More trouble on the road. The guild can spare '+Money.label(reward(i))+' if you’ll take another watch.':j.intro
+   const line=live?'I’ll keep watch here. If you need to leave, we can finish this when you get back.':wins(i)?'More trouble on the road. The guild can spare '+Money.label(reward(i))+' if you’ll take another watch.':j.intro
    travellerSpeech(o,line,[[live?'Current hunt':'Bounty · '+j.name,()=>info(i,true)]])
  }
  function info(i,here){
    const j=jobs[i],a=active(),buttons=[]
    if(!known(i)||here&&!inRange(j.o))return
-   if(a?.i===i)buttons.push(['Leave this hunt',cancel])
+   if(a?.i===i){
+     if(!here)buttons.push(['Track '+j.giver,()=>track(i)])
+     buttons.push(['Abandon this hunt',cancel])
+   }
    else if(here&&!a)buttons.push(['Accept · Begin the hunt',()=>{
      if(!inRange(j.o)||active())return
      purge();delete state()['left'+i];state().live={i,wave:0,left:0}
@@ -189,7 +229,7 @@ const Hunt=(()=>{
    else if(!here)buttons.push(['Track '+j.giver,()=>track(i)])
    if(!here)buttons.push(['All bounties',menu],['Quest log',journal])
    else buttons.push(['Trade',()=>Treats.shop(j.giver)])
-   modal(j.name,'<b>'+j.giver+'</b> · '+zone(j.o.x,j.o.y)+'<br><br>'+j.rule+'<br><br><b>'+payout(i)+'</b> · '+wins(i)+' cleared.<br>'+(a?.i===i?'Wave '+(a.wave+1)+' / '+j.waves.length+' · Stay near '+j.giver+'.':a&&a.i!==i?'Finish or leave your other hunt first.':here?'Stay near '+j.giver+'. Leaving the area ends the hunt.':'Speak to '+j.giver+' in person to begin.'),buttons)
+   modal(j.name,'<b>'+j.giver+'</b> · '+zone(j.o.x,j.o.y)+'<br><br>'+j.rule+'<br><br><b>'+payout(i)+'</b> · '+wins(i)+' cleared.<br>'+(a?.i===i?'Wave '+(a.wave+1)+' / '+j.waves.length+(state().paused?' · Return to '+j.giver+' to continue.':' · You can leave and return to this wave.'):a&&a.i!==i?'Finish or abandon your other hunt first.':here?'You can leave and return to finish the hunt.':'Speak to '+j.giver+' in person to begin.'),buttons)
  }
  function draw(c,o,t){
    const a=active(),live=a?.i===o.job
@@ -202,7 +242,7 @@ const Hunt=(()=>{
    }
    const hue='#82ff60'
    function box(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
-   if(live&&flame){
+   if(live&&a.flame){
      c.strokeStyle=hue;c.lineWidth=2;c.beginPath();c.arc(0,0,33,0,Math.PI*2);c.stroke()
    }
    if(live&&flare>0)for(const e of enemies)if(e.pack==='bounty'&&e.name!=='Scribe'){

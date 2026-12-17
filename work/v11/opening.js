@@ -222,8 +222,7 @@ $('resume').hidden=!hasAdventure
 $('resume').onclick=()=>schools[G.job]?enterGame():customize(false,true)
 $('createNew').onclick=()=>{sound('click');customize()}
 $('prefs').onclick=settings
-$('credits').onclick=()=>modal('Mystery at Hand','<b>Chapter I &nbsp;·&nbsp; Find Randios</b><br>Written and built for Vibe Coded.<br><br><b>Music</b><br>“A Light Beyond the Ford” and “Under the Seal”<br>Original score for clarinet, flute, strings, horn, harp and bells.<br><small>Instrument samples from VSCO 2 Community Edition by Sam Gossner and Simon Dalzell, edited by Elan Hickler (CC0).</small><br><br><b>Type</b><br>Grenze Gotisch, Cinzel, Cormorant Garamond, Almendra and IM Fell English.<br><br>Art, music and dialogue play locally in your browser.',[['Return to title',()=>{}]],'panel')
-$('frontSound').onclick=()=>{if(!unlocked&&!muted)roadMixer.activate();else toggleSound()}
+$('frontSound').onclick=()=>{if(!muted&&!lowRoadScore.audible())roadMixer.activate();else toggleSound()}
 $('full').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').hidden=true}
 }

@@ -31,7 +31,7 @@ const roadMixer=(()=>{
      b.setAttribute('aria-pressed',String(!muted))
      b.innerHTML=ico(muted?'mute':'sound')
      if(id==='frontSound'){
-       if(!unlocked||muted){
+       if(muted||!lowRoadScore.audible()){
          const play=muted?'Enable sound':'Play theme'
          b.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 17V5L20 3V15M9 7L20 5"/><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></svg>'+play
          b.setAttribute('aria-label',play);b.title=play
@@ -47,7 +47,7 @@ const roadMixer=(()=>{
    if(muted){
      ChatVoice.stop();sound('off')
    }else{
-     ChatVoice.unlock();sound('on')
+     sound('on');ChatVoice.unlock()
    }
  }
  function toggle(){
@@ -98,8 +98,14 @@ const roadMixer=(()=>{
 })()
 function audioButton(){roadMixer.sync()}
 function unlock(e){
- if(unlocked||e?.target?.closest?.('#audio,#frontSound,#mixSwitch'))return
- roadMixer.activate()
+ if(e?.target?.closest?.('#audio,#frontSound,#mixSwitch'))return
+ // Touch starts are not activation gestures in WebKit. Tap release and
+ // click run here too, including on screens that use only touch controls.
+ if(e?.type==='pointerdown'&&e.pointerType!=='mouse')return
+ if(!unlocked)roadMixer.activate()
+ else if(!muted&&!lowRoadScore.audible()){sound('on');ChatVoice.unlock()}
 }
+for(const event of ['pointerup','touchend','click'])window.addEventListener(event,unlock,{capture:true,passive:true})
+window.addEventListener('road-audio-state',audioButton)
 function toggleSound(){roadMixer.toggle()}
 function settings(){roadMixer.panel()}

@@ -342,7 +342,7 @@ function paint(blend=1){
     guest.dir=Math.atan2(p.y-guest.y,p.x-guest.x);guests.push(guest)
    }
  }
- const layers=[...visible,...guests,p,...enemies.filter(o=>inView(o)),...critters.filter(o=>!G.below&&inView(o)),...GateCat.layers().filter(o=>inView(o,45))]
+ const layers=[...visible,...guests,p,...enemies.filter(o=>inView(o)),...critters.filter(o=>!G.below&&o.hp!==0&&inView(o)),...GateCat.layers().filter(o=>inView(o,45))]
  if(buddy&&buddy.type===G.pet&&(G.pet!=='Bilbo'||bilboTravel()))layers.push(buddy)
  layers.sort((a,b)=>a.y-b.y)
  for(let o of layers)scene(o)
@@ -399,7 +399,12 @@ function hud(){
 }
 function updateAnimals(dt){
  for(let a of critters){
-  a.wild=true
+  if(G.below)break
+  if(a.hp===0){
+   if(Date.now()<(G.rabbitRespawns?.[a.id]||0)||dist(p,{x:a.homeX,y:a.homeY})<90)continue
+   if(G.rabbitRespawns)delete G.rabbitRespawns[a.id]
+   Object.assign(a,{x:a.homeX,y:a.homeY,hp:rabbitLife,wait:0,moving:false,walking:false})
+  }
   if(!inView(a))continue
   if((a.wait-=dt)<0){
    a.wait=.4+rand()*1.2;a.moving=rand()<.45

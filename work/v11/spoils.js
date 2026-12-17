@@ -22,24 +22,64 @@ const Spoils=(()=>{
    const item=boss||Math.random()<rate?Armory.roll(level,source,boss?2:0):null
    return {silv,tonic,item}
  }
- function display({silv,tonic,item}){
-   if(!silv&&!tonic&&!item)return
-   const feed=$('spoils'),row=document.createElement(item?'button':'div')
-   const payout=[silv?Money.label(silv):'',tonic?'1 tonic':''].filter(Boolean).join(' · ')
-   if(item){
-     const icon=new Image(38,38)
-     icon.src=armourIcon(item);icon.alt=''
-     const label=document.createElement('span'),detail=document.createElement('small')
-     label.textContent=item.name
-     detail.textContent='Lv '+item.level+' '+item.material+' · '+(matchMedia('(pointer:coarse)').matches?'Tap':'C')+' to inspect'
-     label.append(detail);row.append(icon,label)
-     row.style.color=['#fff2cc','#a3ef86','#8dccff','#edb6ff'][item.rarity]
-     row.onclick=()=>{if(!box.open&&started&&$('front').hidden){row.remove();wardrobePanel(item.uid)}}
+ // Compare the persisted stacks, including vendor purchases and quest gifts.
+ // The first snapshot is taken after migration. Loading a save isn't a pickup.
+ let previous
+ function watch(){
+   G.rabbitHides??=0
+   const {catalog}=packContents(),armour=G.armor||[],balance=Money.balance()
+   const before=previous
+   previous={catalog,ids:new Set(armour.map(o=>o.uid)),balance}
+   if(!before)return
+   const gear=armour.filter(o=>!before.ids.has(o.uid))
+   const stacks=[]
+   for(const [key,v] of Object.entries(catalog)){
+     if(key==='empty')continue
+     const old=before.catalog[key],added=(v.qty||1)-(old?(old.qty||1):0)
+     if(added>0)stacks.push({key,name:v.name,count:added})
    }
-   if(payout){const text=document.createElement('small');text.textContent='+'+payout;row.append(text)}
+   const coins=Math.max(0,balance-before.balance)
+   if(!coins&&!gear.length&&!stacks.length)return
+   const item=gear[0],first=stacks[0]
+   const title=item?item.name:first?first.name+(first.count>1?' × '+first.count:''):Money.label(coins)
+   const icon=item?armourIcon(item):first?packDrawing(first.key):reliefIcon('coin')
+   const detail=[]
+   if(item)detail.push('Lv '+item.level+' '+item.material)
+   const others=gear.length+stacks.length-1
+   if(others===1)detail.push(gear[1]?.name||stacks[item?0:1].name)
+   if(others>1)detail.push('+'+others+' more')
+   if(coins&&(first||item))detail.push(Money.label(coins))
+   const feed=$('spoils')
+   const row=document.createElement(item||first?'button':'div')
+   row.className='received'
+   const image=new Image(32,32),label=document.createElement('span'),name=document.createElement('strong')
+   image.src=icon;image.alt=''
+   name.textContent='Received '+title
+   label.append(name)
+   if(detail.length){
+     const note=document.createElement('small')
+     note.textContent=detail.join(' · ')
+     label.append(note)
+   }
+   if(item)row.style.setProperty('--item-color',['#fff2cc','#a3ef86','#8dccff','#edb6ff'][item.rarity])
+   if(item||first){
+     row.type='button'
+     row.title='Inspect '+title
+     row.onclick=()=>{
+       if(box.open||!started||!$('front').hidden)return
+       row.remove()
+       if(item)wardrobePanel(item.uid)
+       else bag(first.key)
+     }
+   }
+   row.append(image,label)
+   row.onanimationend=()=>row.remove()
    feed.append(row)
    while(feed.children.length>3)feed.firstElementChild.remove()
-   setTimeout(()=>row.remove(),item?6400:2850)
+ }
+ function rabbitHide(){
+   G.rabbitHides=(G.rabbitHides||0)+1
+   sound('loot');save()
  }
  function reward(e){
    const drop=roll(e)
@@ -50,9 +90,8 @@ const Spoils=(()=>{
    G.dryKills=drop.item?0:(G.dryKills||0)+1
    if(drop.tonic)G.tonics++
    if(drop.item){Armory.add(drop.item);sound('loot')}
-   display(drop)
    gain(e.name==='Warden'?275:Math.round((e.elite?44:23)+e.level*.89))
    return drop
  }
- return {scale,roll,reward,display}
+ return {scale,roll,reward,watch,rabbitHide}
 })()
