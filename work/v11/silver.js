@@ -33,7 +33,8 @@ const Windfalls=(()=>{
  function take(o){
   if(G.pickedSilv.includes(o.i))return
   G.pickedSilv.push(o.i);Money.credit(o.amount);sound('loot')
-  toast('+'+Money.label(o.amount)+' · '+Money.purse()+' held'+(G.pickedSilv.length===1?' · '+Money.exchange:''));save()
+  if(G.pickedSilv.length===1)toast(Money.exchange)
+  save()
  }
  function draw(o){
   const {x,y}=o

@@ -11,7 +11,7 @@ const Treats=(()=>{
    Bilbo:'Bilbo lays a small pack at your feet and waits, tail wagging.',
    Izzy:'“If you want the blade tempered, come round to the forge.”',
    Sprinks:'“Coin on the table. I won’t take a wager.”',
-   Cokie:'“A bargain, mon ami. Ask anyone.”',
+   Cokie:'“Allez, have a look. The butcher would charge you twice that, and he doesn’t even like you.”',
    Nodles:'“Have a look while the pot boils.”',
    Mystery:'“Leave the money where I can see it.”',
    Ada:'“There’s a little to spare. Take what you need.”',
@@ -96,9 +96,14 @@ const Treats=(()=>{
        return true
      })
    })
-   const empty=actions.length?'':'<br>You have no spare armour or ingredients.'
+   if(G.rabbitHides>0)offer('Rabbit Hide',rabbitHidePrice,'Sell one of your '+G.rabbitHides+' hides?',()=>{
+     if(!(G.rabbitHides>0)||!Money.credit(rabbitHidePrice))return false
+     G.rabbitHides--
+     return true
+   })
+   const empty=actions.length?'':'<br>You have no spare armour, hides or ingredients.'
    actions.push(['Back to '+seller,()=>shop(seller)])
-   modal('Sell to '+seller,'<b>'+Money.purse()+'</b><br>'+(message||'Only spare armour and ingredients can be sold.')+empty,actions)
+   modal('Sell to '+seller,'<b>'+Money.purse()+'</b><br>'+(message||'You can sell spare armour, hides and ingredients.')+empty,actions)
  }
  function shop(npc='Dobby'){
    const seller=typeof npc==='string'?(points[npc]?.label||npc):npc.label
@@ -135,7 +140,7 @@ const Treats=(()=>{
        },again,name)
      }])
    }
-   actions.push(['Sell spare armour or ingredients',()=>sell(seller)])
+   actions.push(['Sell spare armour, hides or ingredients',()=>sell(seller)])
    const clue=G.step<12?'<br><small>Armour available after the wishing well.</small>':''
    const restock=missing>0?'<br><small>Herbalist’s bundle sold out. Gather from '+missing+' more '+(missing===1?'patch':'patches')+' to restock.</small>':''
    modal('Trade with '+seller,status+clue+restock,actions)

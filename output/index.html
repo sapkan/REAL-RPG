@@ -794,18 +794,30 @@ body:has(#box.speech[open]) #hud{visibility:hidden}
  #wardrobe .wardCard{font-size:.96em}
  #wardrobe .wardWarning{margin-top:.22em}
 }
-#spoils{position:absolute;bottom:23%;left:1.2%;display:grid;justify-items:start;gap:4px;pointer-events:none}
-#spoils>*{margin:0;min-height:0;border:0;border-left:2px solid currentColor;border-radius:0;box-shadow:none;background:linear-gradient(90deg,#160f12ed,#21161ee6 82%,#21161e00);color:#ffd585;display:flex;gap:8px;align-items:center;padding:4px 28px 4px 8px;font:16px Title,Georgia;text-align:left;line-height:1.15;text-shadow:0 1px 2px #000}
-#spoils small{display:block;color:#f5daaa;font:14px Georgia}
-#spoils button{pointer-events:auto;cursor:pointer}
-#spoils button:hover{background:#37261eef}
-@media(max-width:760px),(pointer:coarse){
- #spoils{bottom:auto;top:28%;left:5px}
- #spoils>*{font-size:13px;padding:3px 12px 3px 4px;gap:4px}
- #spoils img{width:28px;height:28px}
- #spoils small{font-size:12px}
- #spoils>*:first-child:nth-last-child(3){display:none}
+#spoils{position:absolute;bottom:23%;left:1.2%;display:grid;justify-items:start;gap:4px;pointer-events:none;max-width:min(315px,38vw)}
+#hud #spoils .received{
+  display:flex;align-items:center;gap:.48em;padding:.25em .75em .25em .36em;
+  width:fit-content;max-width:100%;min-height:0;margin:0;
+  border:1px solid #795d3b;border-left:2px solid #cda76c;border-radius:0;
+  background:linear-gradient(100deg,#241c14f5,#120d0ae8);box-shadow:inset 0 0 0 1px #080502,0 2px 4px #08040166;
+  color:var(--item-color,#fbe4b1);font:17px/1.1 Body,Georgia,serif;text-shadow:0 1px 1px #000;text-align:left;
+  animation:received 4.5s both
 }
+#spoils .received strong{font-weight:normal}
+#spoils .received small{display:block;color:#f3d6a4;font:14px Body,Georgia}
+#spoils .received img{flex:none;object-fit:contain}
+#spoils button.received{pointer-events:auto;cursor:pointer}
+#hud #spoils button.received:hover{border-color:#eac17b}
+#hud #spoils .received:is(:hover,:focus-visible),body:has(#box[open]) #hud #spoils .received{animation-play-state:paused}
+@keyframes received{0%{opacity:0;transform:translateY(4px)}5%,91%{opacity:1;transform:none}100%{opacity:0}}
+@media(max-width:760px),(pointer:coarse){
+ #spoils{bottom:auto;top:28%;left:6px;max-width:min(250px,66vw)}
+ #hud #spoils .received{font-size:15px;gap:.32em;padding:.2em .48em .2em .3em}
+ #spoils img{width:25px;height:25px}
+ #spoils .received small{font-size:13px}
+ #hud #spoils .received:first-child:nth-last-child(3){visibility:hidden;position:absolute}
+}
+@media(prefers-reduced-motion:reduce){@keyframes received{0%,92%{opacity:1}100%{opacity:0}}}
 #box.trial{width:33em;max-height:91dvh;font:clamp(18px,1.56vw,23px)/1.26 Body,serif;padding:1.05em 1.25em}
 #box.trial h2{margin:0 1em .36em 0;line-height:1.14}
 #box.trial .copy{overflow:visible;margin:0}
@@ -1241,7 +1253,6 @@ body:has(#box.speech[open]) #hud{visibility:hidden}
 <button id="resume">Continue</button>
 <button id="createNew">New Game</button>
 <button id="prefs">Settings</button>
-<button id="credits">Credits</button>
 </nav>
 </section>
 <section id="creator" hidden>
@@ -1497,6 +1508,8 @@ villagers.forEach(id=>points[id].type=points[id].label)
 plant('bell',3429,584)
 sizes.skiff=[32,8]
 const critters=[]
+const rabbitLife=12
+const livingRabbits=()=>G.below?[]:critters.filter(o=>o.type==='Hare'&&o.hp>0)
 // A second, coarse index is used for painting. Collision footprints stay in
 // the fine grid, so distant groves never add to local movement or draw costs.
 const blocks=new Map()
@@ -1556,9 +1569,17 @@ function wild(){
    const arr=fields[biome(X,Y)]
    add(arr[int(arr.length)],X,Y)
  }
- for(const r of trails)for(let i=1;i<r.length;i+=4){
+ for(const [trail,r] of trails.entries())for(let i=1;i<r.length;i+=4){
   const x=r[i]+int(90)-45,y=r[i+1]+int(90)-45
-  if(!solid(x,y)&&y>1350)critters.push({type:x>5200&&x<8900&&y<6000?'Hen':'Hare',x,y,homeX:x,homeY:y,dir:int(3),wait:0})
+  if(!solid(x,y)&&y>1350){
+   const type=x>5200&&x<8900&&y<6000?'Hen':'Hare'
+   const animal={type,x,y,homeX:x,homeY:y,dir:int(3),wait:0,wild:true}
+   if(type==='Hare'){
+    const id=trail+':'+i
+    Object.assign(animal,{id,hp:G.rabbitRespawns?.[id]?0:rabbitLife,max:rabbitLife})
+   }
+   critters.push(animal)
+  }
  }
 }
 
@@ -1820,7 +1841,7 @@ function walk(dt){
  if(x||y)stop()
  if(Combat.locked())return
  if(intent?.hp!==undefined){
-   if(intent.hp<=0||!enemies.includes(intent))return stop()
+   if(intent.hp<=0||!combatants().includes(intent))return stop()
    if(dist(p,intent)<=attackRange()&&clear(p,intent)){
      const target=intent;stop();return Sight.engage(target)
    }
@@ -5645,7 +5666,7 @@ const beats=[
   "lines": [
    [
     "Cokie",
-    "Put that paper away, monsieur. I’ve had quite enough of the Warden’s business."
+    "Oh là. Put that deed away. I’m off the Warden’s payroll, and I’d like to stay that way."
    ],
    [
     "Rowan",
@@ -5653,7 +5674,7 @@ const beats=[
    ],
    [
     "Cokie",
-    "Alive? She was singing loud enough to wake the bishop. And look what that swine gave me to deliver."
+    "Mais oui. She was singing over the guards to keep the others calm. Here, look what that pig paid me to carry."
    ],
    [
     "Narrator",
@@ -5661,7 +5682,7 @@ const beats=[
    ],
    [
     "Cokie",
-    "I heard him tell the bell keeper to flood the lower cells at sundown. He’s had the death notices written in advance."
+    "He told the bell keeper to flood the lower cells at sundown. Those letters say they’re dead already. That’s how you know a man’s in a hurry."
    ],
    [
     "Rowan",
@@ -5669,7 +5690,7 @@ const beats=[
    ],
    [
     "Cokie",
-    "Ask Nodles at the parish kitchen. She slipped him a message in an empty bowl. I carried it myself. No charge."
+    "Try Nodles at the parish kitchen. Randios hid a message in an empty bowl and I brought it to him. A free delivery, even. Don’t tell my clients."
    ]
   ],
   "note": "The Warden plans to flood the cells at sundown. Randios got a message out to Nodles, the parish cook east of here."
@@ -6474,6 +6495,7 @@ const fordScore = (() => {
 const lowRoadScore=(()=>{
  let ac,bus,effects,echo,noise,tick,next,step=0,running=false,area='Thornwall Gate',combat=false
  let effectGain=.83,score,strings,clarinets,danger,harps,horns,windTime=0,volume=.8
+ let titleBar=0
  const hz=n=>440*2**((n-69)/12), random=Math.random,played={}
  // Low outdoor sound beds stay with effects, separate from the chamber score.
  const airBeds={
@@ -6574,13 +6596,16 @@ const lowRoadScore=(()=>{
  function setup(){
   let AC=window.AudioContext||window.webkitAudioContext
   if(!AC)return false
-  ac=new AC()
+  try{ac=new AC()}catch{return false}
   // Mobile Safari may interrupt the graph after backgrounding. Retry on focus
   // and on the next real gesture, without overriding an explicit mute.
-  for(const ev of ['focus','pageshow','pointerdown','keydown','touchend'])
+  for(const ev of ['focus','pageshow','pointerup','keydown','touchend'])
    window.addEventListener(ev,wake,{capture:true,passive:true})
   document.addEventListener('visibilitychange',wake)
-  ac.onstatechange=schedule
+  ac.onstatechange=()=>{
+   schedule()
+   window.dispatchEvent(new Event('road-audio-state'))
+  }
   const limit=ac.createDynamicsCompressor()
   limit.threshold.value=-13;limit.ratio.value=5;limit.attack.value=.006;limit.release.value=.25
   bus=ac.createGain();bus.gain.value=0;bus.connect(limit).connect(ac.destination)
@@ -6590,7 +6615,6 @@ const lowRoadScore=(()=>{
   tail.gain.value=.19;damp.frequency.value=1860
   echo.connect(damp).connect(tail);tail.connect(effects);tail.connect(echo)
   orchestra()
-  readyInstruments()
   noise=ac.createBuffer(1,ac.sampleRate*12,ac.sampleRate)
   let d=noise.getChannelData(0)
   for(let j=0;j<d.length;j++)d[j]=random()*2-1
@@ -6633,15 +6657,36 @@ const lowRoadScore=(()=>{
   voice(t,225,6.1,.023*wind,'air',2.15,285,-.26,false)
   voice(t,860,6.1,.017*water,'air',2.1,975,.33,false)
  }
- let samples,decoding=false
+ let samples,decoding=false,decodeFailed=false
  function readyInstruments(){
-  if(samples||decoding||typeof library==='undefined')return
+  if(samples||decoding||decodeFailed)return
+  if(typeof library==='undefined'){decodeFailed=true;return}
   decoding=true
-  const bytes=Uint8Array.from(atob(library),c=>c.charCodeAt(0))
-  ac.decodeAudioData(bytes.buffer,buffer=>{samples=buffer;schedule()},()=>{decoding=false})
+  const fail=()=>{decoding=false;decodeFailed=true;schedule()}
+  try{
+   const bytes=Uint8Array.from(atob(library),c=>c.charCodeAt(0))
+   ac.decodeAudioData(bytes.buffer,buffer=>{decoding=false;samples=buffer;schedule()},fail)?.catch(fail)
+  }catch{fail()}
+ }
+ // Keep the same written music on engines that cannot decode the recordings.
+ function fallbackNote(kind,n,t,dur,v,section){
+  const tone=ac.createOscillator(),envelope=ac.createGain(),level=envelope.gain
+  const plucked=kind==='harp'||kind==='pizz'||kind==='bell'
+  tone.type=kind==='wood'||kind==='bell'?'sine':'triangle'
+  tone.frequency.value=hz(n)
+  const peak=v*(kind==='wood'?.18:plucked?.10:.065)
+  const end=t+dur
+  level.setValueAtTime(0,t)
+  level.linearRampToValueAtTime(peak,t+Math.min(plucked?.014:.16,dur*.26))
+  level.setTargetAtTime(plucked?.00001:peak*.57,t+dur*.34,Math.max(.025,dur*.25))
+  level.setTargetAtTime(0,t+dur*.76,Math.max(.015,dur*.07))
+  tone.connect(envelope)
+  envelope.connect(section)
+  tone.start(t)
+  tone.stop(end+.02)
  }
  function playNote(kind,n,t,dur,v,pan,section,soft=false){
-  if(!samples)return
+  if(!samples){if(decodeFailed&&dur>.04&&v>0)fallbackNote(kind,n,t,dur,v,section);return}
   const struck=kind==='harp'||kind==='bell'||kind==='pizz'
   const bank=chairs[kind]
   const sample=bank.reduce((a,b)=>Math.abs(a[0]-n)<=Math.abs(b[0]-n)?a:b)
@@ -6674,7 +6719,38 @@ const lowRoadScore=(()=>{
   }else env.connect(section)
   src.start(t,start);src.stop(end+.005)
  }
+ function titleMusic(t){
+  const bar=titleBar++%8
+  const [key,...melody]=fordScore.bars[bar]
+  const [root,fifth,third]=fordScore.harmony[key]
+  const unit=bar===7?.34:.305
+  const crest=[.96,.89,1,.91,1.05,.98,1.08,.94][bar]
+  function note(kind,pitch,beat,length,gain,pan,desk){
+   playNote(kind,pitch,t+beat*unit,length*unit,gain*crest,pan,desk)
+  }
+  // A lilting six-eight pulse under the familiar opening phrase.
+  note('cello',root,0,5.55,.174,-.18,strings)
+  note('pizz',root+12,0,.84,.142,-.22,strings)
+  note('pizz',fifth-12,3,.72,.105,.19,strings)
+  note('fiddle',third,0,5.75,.104,.16,strings)
+  note('horn',bar===7?root+12:fifth,.12,bar===7?5.8:3.7,.105,.26,horns)
+  for(const [beat,pitch] of [[0,root+12],[1,third],[2,fifth],[3,third],[4,fifth]]){
+   note('harp',pitch,beat,.94,beat%3===0?.094:.064,-.29,harps)
+  }
+  if(bar===0||bar===7)note('bell',root+24,0,3.8,.055,.25,harps)
+  let beat=0
+  for(let i=0;i<melody.length;i+=2){
+   const pitch=melody[i],length=melody[i+1]
+   if(pitch){
+    note('wood',pitch,beat+.025,length-.08,beat===0?.232:.196,.03,clarinets)
+    if(length>=2)note('fiddle',pitch,beat+.10,length-.18,.130,-.16,strings)
+   }
+   beat+=length
+  }
+  return unit*6
+ }
  function music(t){
+  if(document.querySelector('#welcome:not([hidden]), #creator:not([hidden])'))return titleMusic(t)
   commitArrangement(t)
   const bar=step%fordScore.bars.length,measure=bar%8
   const [key,...melody]=fordScore.bars[bar]
@@ -6763,7 +6839,7 @@ const lowRoadScore=(()=>{
   if(!running||ac.state!=='running')return
   let now=ac.currentTime
   if(next<now)next=now+.018
-  if(samples&&!filmBus)while(next<now+.23)next+=music(next)
+  if((samples||decodeFailed)&&!filmBus)while(next<now+.23)next+=music(next)
   if(!filmBus&&windTime<now+.22){
    ambience(now+.04)
    windTime=now+2.18
@@ -6771,7 +6847,9 @@ const lowRoadScore=(()=>{
  }
  function wake(){
   if(!running||!ac||document.hidden)return
-  if(ac.state==='suspended'||ac.state==='interrupted')ac.resume().then(schedule).catch(()=>{})
+  if(ac.state==='suspended'||ac.state==='interrupted'){
+   try{Promise.resolve(ac.resume()).then(schedule).catch(()=>{})}catch{}
+  }
   else schedule()
  }
  function sound(event){
@@ -6785,8 +6863,11 @@ const lowRoadScore=(()=>{
    if(running)return wake()
    running=true;next=Math.max(next||0,ac.currentTime+.014)
    bus.gain.setTargetAtTime(1.64,ac.currentTime,.012)
-   if(!samples)readyInstruments()
-   wake();tick=setInterval(schedule,75)
+   wake()
+   tick=setInterval(schedule,75)
+   if(ac.state==='running')window.dispatchEvent(new Event('road-audio-state'))
+   // Keep decoding work out of the trusted touch event that resumes audio.
+   setTimeout(readyInstruments,0)
    return
   }
   if(!running)return
@@ -6795,6 +6876,7 @@ const lowRoadScore=(()=>{
   if(t-(played[event]??-2)<({hit:.07,foot:.16,water:.18,talk:.1,click:.055}[event]||.035))return
   played[event]=t
   switch(event){
+   case 'swing':voice(t,980+random()*240,.20,.069,'air',.038,325,-.1,false);break
    case 'hit':
     voice(t,1460+random()*620,.18,.145,'air',.004,370,-.1,false)
     voice(t+.008,436,.24,.33,'air',.005,144,.08,false)
@@ -6823,7 +6905,7 @@ const lowRoadScore=(()=>{
    case 'bell':case 'low':case 'middle':case 'high':chime(t,({bell:62,low:55,middle:62,high:69})[event],.123);break
   }
  }
- return {filmScore,sound,audioZone,musicLevel,effectsLevel,effectsBus:()=>running&&ac?.state==='running'?effects:null}
+ return {filmScore,sound,audioZone,musicLevel,effectsLevel,audible:()=>running&&ac?.state==='running',effectsBus:()=>running&&ac?.state==='running'?effects:null}
 })()
 function sound(event){lowRoadScore.sound(event)}
 function audioZone(area,fighting){lowRoadScore.audioZone(area,fighting)}
@@ -8112,7 +8194,7 @@ const Treats=(()=>{
    Bilbo:'Bilbo lays a small pack at your feet and waits, tail wagging.',
    Izzy:'“If you want the blade tempered, come round to the forge.”',
    Sprinks:'“Coin on the table. I won’t take a wager.”',
-   Cokie:'“A bargain, mon ami. Ask anyone.”',
+   Cokie:'“Allez, have a look. The butcher would charge you twice that, and he doesn’t even like you.”',
    Nodles:'“Have a look while the pot boils.”',
    Mystery:'“Leave the money where I can see it.”',
    Ada:'“There’s a little to spare. Take what you need.”',
@@ -8197,9 +8279,14 @@ const Treats=(()=>{
        return true
      })
    })
-   const empty=actions.length?'':'<br>You have no spare armour or ingredients.'
+   if(G.rabbitHides>0)offer('Rabbit Hide',rabbitHidePrice,'Sell one of your '+G.rabbitHides+' hides?',()=>{
+     if(!(G.rabbitHides>0)||!Money.credit(rabbitHidePrice))return false
+     G.rabbitHides--
+     return true
+   })
+   const empty=actions.length?'':'<br>You have no spare armour, hides or ingredients.'
    actions.push(['Back to '+seller,()=>shop(seller)])
-   modal('Sell to '+seller,'<b>'+Money.purse()+'</b><br>'+(message||'Only spare armour and ingredients can be sold.')+empty,actions)
+   modal('Sell to '+seller,'<b>'+Money.purse()+'</b><br>'+(message||'You can sell spare armour, hides and ingredients.')+empty,actions)
  }
  function shop(npc='Dobby'){
    const seller=typeof npc==='string'?(points[npc]?.label||npc):npc.label
@@ -8236,7 +8323,7 @@ const Treats=(()=>{
        },again,name)
      }])
    }
-   actions.push(['Sell spare armour or ingredients',()=>sell(seller)])
+   actions.push(['Sell spare armour, hides or ingredients',()=>sell(seller)])
    const clue=G.step<12?'<br><small>Armour available after the wishing well.</small>':''
    const restock=missing>0?'<br><small>Herbalist’s bundle sold out. Gather from '+missing+' more '+(missing===1?'patch':'patches')+' to restock.</small>':''
    modal('Trade with '+seller,status+clue+restock,actions)
@@ -8269,24 +8356,64 @@ const Spoils=(()=>{
    const item=boss||Math.random()<rate?Armory.roll(level,source,boss?2:0):null
    return {silv,tonic,item}
  }
- function display({silv,tonic,item}){
-   if(!silv&&!tonic&&!item)return
-   const feed=$('spoils'),row=document.createElement(item?'button':'div')
-   const payout=[silv?Money.label(silv):'',tonic?'1 tonic':''].filter(Boolean).join(' · ')
-   if(item){
-     const icon=new Image(38,38)
-     icon.src=armourIcon(item);icon.alt=''
-     const label=document.createElement('span'),detail=document.createElement('small')
-     label.textContent=item.name
-     detail.textContent='Lv '+item.level+' '+item.material+' · '+(matchMedia('(pointer:coarse)').matches?'Tap':'C')+' to inspect'
-     label.append(detail);row.append(icon,label)
-     row.style.color=['#fff2cc','#a3ef86','#8dccff','#edb6ff'][item.rarity]
-     row.onclick=()=>{if(!box.open&&started&&$('front').hidden){row.remove();wardrobePanel(item.uid)}}
+ // Compare the persisted stacks, including vendor purchases and quest gifts.
+ // The first snapshot is taken after migration. Loading a save isn't a pickup.
+ let previous
+ function watch(){
+   G.rabbitHides??=0
+   const {catalog}=packContents(),armour=G.armor||[],balance=Money.balance()
+   const before=previous
+   previous={catalog,ids:new Set(armour.map(o=>o.uid)),balance}
+   if(!before)return
+   const gear=armour.filter(o=>!before.ids.has(o.uid))
+   const stacks=[]
+   for(const [key,v] of Object.entries(catalog)){
+     if(key==='empty')continue
+     const old=before.catalog[key],added=(v.qty||1)-(old?(old.qty||1):0)
+     if(added>0)stacks.push({key,name:v.name,count:added})
    }
-   if(payout){const text=document.createElement('small');text.textContent='+'+payout;row.append(text)}
+   const coins=Math.max(0,balance-before.balance)
+   if(!coins&&!gear.length&&!stacks.length)return
+   const item=gear[0],first=stacks[0]
+   const title=item?item.name:first?first.name+(first.count>1?' × '+first.count:''):Money.label(coins)
+   const icon=item?armourIcon(item):first?packDrawing(first.key):reliefIcon('coin')
+   const detail=[]
+   if(item)detail.push('Lv '+item.level+' '+item.material)
+   const others=gear.length+stacks.length-1
+   if(others===1)detail.push(gear[1]?.name||stacks[item?0:1].name)
+   if(others>1)detail.push('+'+others+' more')
+   if(coins&&(first||item))detail.push(Money.label(coins))
+   const feed=$('spoils')
+   const row=document.createElement(item||first?'button':'div')
+   row.className='received'
+   const image=new Image(32,32),label=document.createElement('span'),name=document.createElement('strong')
+   image.src=icon;image.alt=''
+   name.textContent='Received '+title
+   label.append(name)
+   if(detail.length){
+     const note=document.createElement('small')
+     note.textContent=detail.join(' · ')
+     label.append(note)
+   }
+   if(item)row.style.setProperty('--item-color',['#fff2cc','#a3ef86','#8dccff','#edb6ff'][item.rarity])
+   if(item||first){
+     row.type='button'
+     row.title='Inspect '+title
+     row.onclick=()=>{
+       if(box.open||!started||!$('front').hidden)return
+       row.remove()
+       if(item)wardrobePanel(item.uid)
+       else bag(first.key)
+     }
+   }
+   row.append(image,label)
+   row.onanimationend=()=>row.remove()
    feed.append(row)
    while(feed.children.length>3)feed.firstElementChild.remove()
-   setTimeout(()=>row.remove(),item?6400:2850)
+ }
+ function rabbitHide(){
+   G.rabbitHides=(G.rabbitHides||0)+1
+   sound('loot');save()
  }
  function reward(e){
    const drop=roll(e)
@@ -8297,11 +8424,10 @@ const Spoils=(()=>{
    G.dryKills=drop.item?0:(G.dryKills||0)+1
    if(drop.tonic)G.tonics++
    if(drop.item){Armory.add(drop.item);sound('loot')}
-   display(drop)
    gain(e.name==='Warden'?275:Math.round((e.elite?44:23)+e.level*.89))
    return drop
  }
- return {scale,roll,reward,display}
+ return {scale,roll,reward,watch,rabbitHide}
 })()
 
 ;
@@ -8437,7 +8563,7 @@ const items={
 const roadFriends={
  Dobby:[12,'Takes 20% of every blow for you.','“Behind me.”'],
  Bilbo:[5,'Finds shortcuts on safe roads. Travel 20% faster away from danger. He stays in town when trouble starts.','“I know a shorter way. Come on!”'],
- Cokie:[10,'Bites for 80% of your power up to once every 1.3 seconds.','“After you, monsieur. I prefer the ankles.”']
+ Cokie:[10,'Bites for 80% of your power up to once every 1.3 seconds.','“Vas-y. I’ll take the ankles. Always did prefer the low road.”']
 }
 const xpNeed=()=>150+Math.floor((G.level-1)*3.5)
 function maxLife(){return 100+Armory.stats().life+(G.aid.includes('lantern')?15:0)+7*(G.level-1)+(lesson('iron')?22:lesson('marrow')?18:0)+(G.lining||0)*5}
@@ -8502,7 +8628,28 @@ const packHerbs=[
  ['Briar pear','Mix with kingfoil for hare’s cordial. Travel 30% faster for three minutes.'],
  ['Moon reed','Simmer with a lantern cap to recover 3 life per second for three minutes.']
 ]
+let hideIcon
+function rabbitHideIcon(){
+ if(hideIcon)return hideIcon
+ const ctx=canvas(48,48).getContext('2d')
+ ctx.lineJoin='round';ctx.lineCap='round'
+ function part(d,fill,stroke,width=1.6){
+   const shape=new Path2D(d)
+   if(fill){ctx.fillStyle=fill;ctx.fill(shape)}
+   if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke(shape)}
+ }
+ // A pale fur rim around a soft russet pelt, pegged out for drying.
+ part('M21 5L27 5L31 10L40 7L43 11L38 19L35 20L35 26L40 34L38 42L33 43L27 37L24 41L17 38L10 43L6 38L9 31L13 26L12 19L7 16L5 10L10 7L17 11Z','#ad764c','#20161b',2.5)
+ part('M22 6L27 6L30 13L40 9L37 15L33 17L34 26L37 35L34 39L30 34L24 37L18 33L11 39L9 36L15 27L14 17L8 13L9 9L17 13Z','#e8c392')
+ part('M23 7L26 12L29 15L33 14L30 18L30 24L34 33L28 31L24 34L20 31L15 34L19 25L17 17L14 14L21 14Z','#b07850')
+ part('M23 13L27 17L26 22L28 29L24 31L21 27L22 20Z','#7f4c39')
+ part('M9 10L13 12M22 7L18 13M14 22L15 26L11 32M18 35L23 38M35 14L39 10',null,'#ffe9bf',2)
+ hideIcon=ctx.canvas.toDataURL()
+ return hideIcon
+}
+const rabbitHidePrice=2
 function packDrawing(key){
+ if(key==='rabbitHide')return rabbitHideIcon()
  if(items[key])return relicIcon(key)
  const food=TownFood.icon(key)
  if(food)return food
@@ -8512,7 +8659,7 @@ function packDrawing(key){
  const kind=+key.slice(1)
  return enamelURL(['leaf','cap','ore','pear','reed'][kind],['#8ebc5c','#e6653c','#61aad9','#ea972e','#68cdb2'][kind])
 }
-function bag(selected){
+function packContents(){
  const equipped=k=>k===G.weapon||k===G.charm
  const pack=[],catalog={}
  for(const k of G.items){
@@ -8535,11 +8682,19 @@ function bag(selected){
   catalog.geenie={name:'Geenie',rarity:'Common',slot:'snack',qty:G.geenies,desc:'Gain +1 Strength and +1 Intellect for 5 minutes. Eating another refreshes the duration.'}
   pack.push('geenie')
  }
+ if(G.rabbitHides>0){
+  catalog.rabbitHide={name:'Rabbit Hide',slot:'material',qty:G.rabbitHides,rarity:'Common',desc:'A soft pelt with a pale belly. Sell it to a trader for '+Money.label(rabbitHidePrice)+'.'}
+  pack.push('rabbitHide')
+ }
  TownFood.inventory(pack,catalog)
  packHerbs.forEach(([name,desc],i)=>{
   const qty=G.pantry?.[i]
   if(qty>0){catalog['h'+i]={name,qty,desc,slot:'ingredient',rarity:'Common'};pack.push('h'+i)}
  })
+ return {catalog,pack,equipped}
+}
+function bag(selected){
+ const {catalog,pack,equipped}=packContents()
  for(const k of Object.keys(catalog))catalog[k].url=packDrawing(k)
  const slot=k=>{
   if(!k)return '<span class="bagTile vacant" aria-hidden="true"></span>'
@@ -8662,8 +8817,9 @@ function loot(o){
  Money.credit(coins);G.tonics+=brews
  if(gear&&!G.items.includes(k))G.items.push(k)
  save();sound('loot')
- const buttons=gear?[['Equip '+gear.name,()=>wear(k)]]:[]
- modal(gear?'A rare find':'A traveller’s cache',(gear?gearPreview('<small>Try it on</small>'+gearText(k,true),k):'')+ico('coin')+' '+Money.label(coins)+(brews?' &nbsp; '+ico('potion')+' 1 tonic':''),[...buttons,['Backpack',bag]])
+ if(!gear)return
+ const buttons=[['Equip '+gear.name,()=>wear(k)]]
+ modal('A rare find',gearPreview('<small>Try it on</small>'+gearText(k,true),k)+ico('coin')+' '+Money.label(coins),[...buttons,['Backpack',bag]])
 }
 
 ;
@@ -8835,7 +8991,7 @@ function strike(special){
  const tintBlade=tint[G.weapon]||tint.steel
  const color=special?'#98fff6':finisher?'#ffcf57':tintBlade
  let nearest=null,closest=Infinity
- const nearby=enemies.filter(e=>{
+ const nearby=combatants().filter(e=>{
    if(e.hp<=0||dist(p,e)>r||!clear(p,e))return false
    const weight=dist(p,e)-Math.cos(angle(p,e)-p.dir)*11
    if(weight<closest){nearest=e;closest=weight}
@@ -8855,7 +9011,7 @@ function strike(special){
    pulse(p,r,'#a2ffff')
    for(let i=0;i<12;i++)sparks(offset(p,i*tau/12,r-15),color,2,i*tau/12)
  }
- sound('hit')
+ sound(nearest?'hit':'swing')
  if(special&&G.charm==='echo')recover(10)
  if(!nearest)return
  shake=special?2.8:finisher?2:1
@@ -8891,8 +9047,8 @@ function strike(special){
  }
 }
 let ward=0,bones=0,inspire=0,shade=0,spectralTick=0
-function targets(from,r){
- return enemies.filter(e=>e.hp>0&&dist(from,e)<=r&&clear(from,e)).sort((a,b)=>dist(from,a)-dist(from,b))
+function targets(from,r,includeWild=true){
+ return (includeWild?combatants():enemies).filter(e=>e.hp>0&&dist(from,e)<=r&&clear(from,e)).sort((a,b)=>dist(from,a)-dist(from,b))
 }
 function beam(a,b,col,bend=0){
  fx('beam',a,.23,{dx:b.x-a.x,dy:b.y-a.y,bend,col})
@@ -8905,7 +9061,7 @@ function classStep(dt){
    shade-=dt;spectralTick-=dt
    if(spectralTick<=0){
      for(let i=0;i<(lesson('twins')?2:1);i++){
-       const foe=targets(p,lesson('haunt')?196:145)[0]
+       const foe=targets(p,lesson('haunt')?196:145,false)[0]
        if(foe){beam(shadePosition(i),foe,'#b4f2ed');hurt(foe,Math.floor(power()*(lesson('fang')?1:.74)),'#b4f2ed');spectralTick=1}
      }
    }
@@ -8952,15 +9108,24 @@ function cast(k){
  const near=reach?(k==='e'?[]:targets(p,reach)):targets(p,k==='j'?attackRange():job==='bard'?118:job==='necromancer'?134:attackRange())
  const radius=lesson('rime')?146:104
  const aim=Sight.pick(near,near.includes(hover)?hover:near.find(e=>Math.cos(angle(p,e)-p.dir)>.35)||near[0])
- const needsTarget=idx>=4?k!=='e':k==='j'||job==='mage'||job==='bard'&&idx>=2||job==='necromancer'&&k==='t'
- if(needsTarget&&(!aim||job==='mage'&&k==='r'&&dist(p,near[0])>radius)){
-   pop(p,'Out of reach','#ffe3aa')
-   return
- }
  if(aim)p.dir=angle(p,aim)
+ else if(Sight.ray()!==null)p.dir=Sight.ray()
  timers[k]=duration(k)*(k==='j'&&inspire>0?.5:1)
  if(k!=='j'){timers.j=Math.max(.24,cd('j'));pop(p,title,col)}
  heroSwing={life:.24,t:0};p.attack=.01
+ if(!aim&&(k==='j'||k==='v'||job==='mage'&&(k==='k'||k==='t'))){
+   const reach=job==='warrior'?86:Math.min(105,attackRange())
+   let end=offset(p,p.dir,reach)
+   for(let d=4;d<=reach;d+=4){
+     const probe=offset(p,p.dir,d)
+     if(solid(probe.x,probe.y)){end=offset(p,p.dir,d-4);break}
+   }
+   beam(p,end,col,job==='mage'?-13:job==='bard'?10:0)
+   if(k!=='j')pulse(end,31,col)
+   if(job==='mage')MageAudio.play(k,[end.x-p.x])
+   else sound(job==='warrior'?'swing':job==='bard'?'middle':'low')
+   return
+ }
  const hit=(e,m,heavy=false)=>{
    if(e.hp<=0)return
    const b=mind(e)
@@ -9077,7 +9242,8 @@ function advancedCast(k,job,reach,near,aim,hit,col){
  if(k==='v'){
    if(warrior){
      const line=near.filter(e=>Math.cos(angle(p,e)-p.dir)>0&&Math.abs(Math.sin(angle(p,e)-p.dir)*dist(p,e))<=17)
-     beam(p,line[line.length-1],col)
+     if(line.length)beam(p,line[line.length-1],col)
+     else beam(p,offset(p,p.dir,reach),col)
      for(const e of line){hit(e,2.6,true);interrupt(e,1)}
    }else if(mage){
      const fire='#ff934c'
@@ -9360,7 +9526,7 @@ function tickEnemy(e,dt){
 function throwBall(target){
  if(!G.ballOwned||p.hp<=0||rolling>0)return false
  if(cd('ball')>0){toast('Ball ready in '+Math.ceil(cd('ball'))+'s.');return false}
- const near=targets(p,180)
+ const near=targets(p,180,false)
  const e=target?(near.includes(target)?target:null):Sight.pick(near,near[0])
  if(!e){toast('Aim at an enemy within throwing range.');return false}
  if(e.name==='Warden'){toast('The Warden ignores the ball.');return false}
@@ -10072,7 +10238,7 @@ const Forage=(()=>{
   G.pantry??={};G.pantry[i]=count(i)+1
   G.fieldNotes??={};G.fieldNotes[i]=true
   save();sound('loot')
-  toast('+1 '+names[i]+(first?i===0?' · Brew a healing tonic at a campfire':' · Cook at a campfire':''))
+  if(first)toast(i===0?'Brew a healing tonic at a campfire.':'Cook with '+names[i].toLowerCase()+' at a campfire.')
  }
  function log(){
   const active=G.buffTime>0&&recipes.find(r=>r[2]&&r[2]===G.buff)
@@ -10131,11 +10297,11 @@ const Hunt=(()=>{
  const health={H:81,K:139,S:103,W:74}
  const state=()=>G.hunt||(G.hunt={})
  const wins=i=>state()['wins'+i]||0
- const known=i=>wins(i)>0||state().live?.i===i||!!state()['met'+i]
+ const active=()=>state().live||state().paused
+ const known=i=>wins(i)>0||active()?.i===i||!!state()['met'+i]
  const reward=i=>wins(i)?12+i*3:36+i*10+(i>=2?Money.silvPerGold:0)
  const payout=i=>Money.label(reward(i))+' · 1 tonic'
- const active=()=>state().live
- let delay=0,pulse=0,flare=0,flame=false
+ let flare=0
  function layout(j){
    let best=-Infinity,result
    // Search from the scaled landmark outwards. A full ring has 16 spawn slots.
@@ -10188,18 +10354,37 @@ const Hunt=(()=>{
      if(G.slain.includes(id)||enemies.some(e=>e.id===id))return
      const base=a.i===3?226+92*a.wave:health[code]+a.i*9
      const hp=Math.round(base*(1+.15*Math.min(wins(a.i),4)))
-     spawnEnemy(letters[code],pos.x,pos.y,id,'bounty',hp)
+     const foe=spawnEnemy(letters[code],pos.x,pos.y,id,'bounty',hp)
+     const saved=a.foes?.[id]
+     if(saved&&saved.hp>0)Object.assign(foe,saved)
    })
  }
- function purge(){
+ // Only despawn the actors when travelling. Keep the contract and its
+ // G.slain IDs until the player gets paid or explicitly abandons the job.
+ function clearActors(){
    for(let k=enemies.length-1;k>=0;k--)if(String(enemies[k].id).startsWith('hunt:'))enemies.splice(k,1)
+   flare=0
+ }
+ function purge(){
+   clearActors()
    G.slain=G.slain.filter(id=>!String(id).startsWith('hunt:'))
    delete state().live
-   delay=pulse=flare=0;flame=false
+   delete state().paused
+ }
+ function remember(a,foes){
+   a.foes??={}
+   for(const e of foes){
+     const {id,hp,max,level,force,howled}=e
+     if(hp>0)Object.assign(a.foes[id]??={},{hp,max,level,force,howled})
+   }
+ }
+ function complete(a){
+   return a.wave===jobs[a.i].waves.length-1&&ids(a).every(id=>G.slain.includes(id))
  }
  function cancel(){
    const a=active()
    if(!a)return
+   if(complete(a))return finish(a)
    state()['left'+a.i]=true
    state()['met'+a.i]=true
    if(G.tracking?.label===jobs[a.i].name)G.tracking=null
@@ -10207,6 +10392,7 @@ const Hunt=(()=>{
    toast('Hunt cancelled. Speak to '+jobs[a.i].giver+' to try again.')
  }
  function finish(a){
+   if(a!==active()||!complete(a))return
    const j=jobs[a.i],pay=reward(a.i),xp=wins(a.i)?60:100,paid=payout(a.i)
    delete state()['left'+a.i]
    purge()
@@ -10219,21 +10405,37 @@ const Hunt=(()=>{
    const a=active()
    if(!a)return
    const j=jobs[a.i],range=dist(p,j.o)
-   if(range>273)return cancel()
-   flare=Math.max(0,flare-dt)
-   if(delay>0){
-     if(flame&&range<33){p.hp=Math.min(maxLife(),p.hp+27);sound('loot');flame=false;toast('The green flame restores up to 27 life.')}
-     delay-=dt
-     if(delay>0)return
-     flame=false
+   if(state().paused){
+     if(range>195)return
+     state().live=a;delete state().paused
+     save();toast('Hunt resumed · '+j.name)
    }
-   const list=ids(a),remaining=list.filter(id=>!G.slain.includes(id))
+   const remaining=ids(a).filter(id=>!G.slain.includes(id))
    if(a.i===2&&a.left>remaining.length)p.sp=Math.min(100,p.sp+(a.left-remaining.length)*18)
    a.left=remaining.length
+   // A last blow can land beyond the clearing. Settle it before checking
+   // distance, including on reload between fallen()'s save and this tick.
+   if(!remaining.length&&a.wave===j.waves.length-1)return finish(a)
+   if(range>273){
+     remember(a,enemies.filter(e=>e.pack==='bounty'))
+     clearActors()
+     state().paused=a;delete state().live
+     save();toast('Hunt paused · Return to '+j.giver+' to continue.')
+     return
+   }
+   flare=Math.max(0,flare-dt)
+   if(a.delay>0){
+     if(a.flame&&range<33){
+       p.hp=Math.min(maxLife(),p.hp+27);sound('loot');a.flame=false
+       save();toast('The green flame restores up to 27 life.')
+     }
+     a.delay-=dt
+     if(a.delay>0)return
+     a.flame=false
+   }
    if(!remaining.length){
-     if(a.wave===j.waves.length-1)return finish(a)
-     a.wave++;a.left=0;delay=2.8;flame=a.i===3
-     toast(flame?'Touch the green flame to heal.':'Next band approaching · '+(a.wave+1)+' / '+j.waves.length)
+     a.wave++;a.left=0;a.delay=2.8;a.flame=a.i===3;a.foes={}
+     toast(a.flame?'Touch the green flame to heal.':'Next band approaching · '+(a.wave+1)+' / '+j.waves.length)
      save();return
    }
    let foes=enemies.filter(e=>remaining.includes(e.id))
@@ -10241,17 +10443,18 @@ const Hunt=(()=>{
    if(a.i===0&&foes.length===1&&!foes[0].howled){
      const e=foes[0];e.howled=true;e.max+=45;e.hp+=45;toast('The last hound howls. +45 life')
    }
-   if((a.i===1||a.i===4)&&foes.some(e=>e.name==='Scribe')&&(pulse-=dt)<=0){
-     pulse=1;flare=.3
+   if((a.i===1||a.i===4)&&foes.some(e=>e.name==='Scribe')&&(a.pulse=(a.pulse||0)-dt)<=0){
+     a.pulse=1;flare=.3
      for(const e of foes)if(e.name!=='Scribe')e.hp=Math.min(e.max,e.hp+13)
    }
+   remember(a,foes)
  }
  function entries(){
    const a=active(),rows=[]
    jobs.forEach((j,i)=>{
      const live=a?.i===i,left=state()['left'+i]
      if(!live&&!left&&!wins(i))return
-     const status=live?'Bounty · Wave '+(a.wave+1)+' / '+j.waves.length+' · Stay near '+j.giver:(left?'Cancelled':'Completed')+' · '+j.giver+(wins(i)>1?' · '+wins(i)+' wins':'')
+     const status=live?(state().paused?'Paused':'Bounty')+' · Wave '+(a.wave+1)+' / '+j.waves.length+' · '+(state().paused?'Return to ':'')+j.giver:(left?'Cancelled':'Completed')+' · '+j.giver+(wins(i)>1?' · '+wins(i)+' wins':'')
      rows.push({title:j.name,live,status,open:()=>info(i,false)})
    })
    return rows
@@ -10266,7 +10469,7 @@ const Hunt=(()=>{
     if(known(i))buttons.push([(wins(i)?'✓ ':'')+j.name+' · '+zone(j.o.x,j.o.y),()=>info(i,false)])
    })
    if(G.tracking)buttons.push(['Stop tracking',()=>{G.tracking=null;save()}])
-   if(active())buttons.push(['Leave the current hunt',cancel])
+   if(active())buttons.push(['Abandon the current hunt',cancel])
    buttons.push(['Quest log',journal])
    modal('Bounties',log(),buttons)
  }
@@ -10274,13 +10477,16 @@ const Hunt=(()=>{
    if(!o.person||!inRange(o))return
    const i=o.job,j=jobs[i],live=active()?.i===i
    if(!known(i)){state()['met'+i]=true;save()}
-   const line=live?'Stay close. They’ll slip past us if you leave.':wins(i)?'More trouble on the road. The guild can spare '+Money.label(reward(i))+' if you’ll take another watch.':j.intro
+   const line=live?'I’ll keep watch here. If you need to leave, we can finish this when you get back.':wins(i)?'More trouble on the road. The guild can spare '+Money.label(reward(i))+' if you’ll take another watch.':j.intro
    travellerSpeech(o,line,[[live?'Current hunt':'Bounty · '+j.name,()=>info(i,true)]])
  }
  function info(i,here){
    const j=jobs[i],a=active(),buttons=[]
    if(!known(i)||here&&!inRange(j.o))return
-   if(a?.i===i)buttons.push(['Leave this hunt',cancel])
+   if(a?.i===i){
+     if(!here)buttons.push(['Track '+j.giver,()=>track(i)])
+     buttons.push(['Abandon this hunt',cancel])
+   }
    else if(here&&!a)buttons.push(['Accept · Begin the hunt',()=>{
      if(!inRange(j.o)||active())return
      purge();delete state()['left'+i];state().live={i,wave:0,left:0}
@@ -10289,7 +10495,7 @@ const Hunt=(()=>{
    else if(!here)buttons.push(['Track '+j.giver,()=>track(i)])
    if(!here)buttons.push(['All bounties',menu],['Quest log',journal])
    else buttons.push(['Trade',()=>Treats.shop(j.giver)])
-   modal(j.name,'<b>'+j.giver+'</b> · '+zone(j.o.x,j.o.y)+'<br><br>'+j.rule+'<br><br><b>'+payout(i)+'</b> · '+wins(i)+' cleared.<br>'+(a?.i===i?'Wave '+(a.wave+1)+' / '+j.waves.length+' · Stay near '+j.giver+'.':a&&a.i!==i?'Finish or leave your other hunt first.':here?'Stay near '+j.giver+'. Leaving the area ends the hunt.':'Speak to '+j.giver+' in person to begin.'),buttons)
+   modal(j.name,'<b>'+j.giver+'</b> · '+zone(j.o.x,j.o.y)+'<br><br>'+j.rule+'<br><br><b>'+payout(i)+'</b> · '+wins(i)+' cleared.<br>'+(a?.i===i?'Wave '+(a.wave+1)+' / '+j.waves.length+(state().paused?' · Return to '+j.giver+' to continue.':' · You can leave and return to this wave.'):a&&a.i!==i?'Finish or abandon your other hunt first.':here?'You can leave and return to finish the hunt.':'Speak to '+j.giver+' in person to begin.'),buttons)
  }
  function draw(c,o,t){
    const a=active(),live=a?.i===o.job
@@ -10302,7 +10508,7 @@ const Hunt=(()=>{
    }
    const hue='#82ff60'
    function box(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
-   if(live&&flame){
+   if(live&&a.flame){
      c.strokeStyle=hue;c.lineWidth=2;c.beginPath();c.arc(0,0,33,0,Math.PI*2);c.stroke()
    }
    if(live&&flare>0)for(const e of enemies)if(e.pack==='bounty'&&e.name!=='Scribe'){
@@ -10785,7 +10991,8 @@ const Windfalls=(()=>{
  function take(o){
   if(G.pickedSilv.includes(o.i))return
   G.pickedSilv.push(o.i);Money.credit(o.amount);sound('loot')
-  toast('+'+Money.label(o.amount)+' · '+Money.purse()+' held'+(G.pickedSilv.length===1?' · '+Money.exchange:''));save()
+  if(G.pickedSilv.length===1)toast(Money.exchange)
+  save()
  }
  function draw(o){
   const {x,y}=o
@@ -11102,6 +11309,7 @@ try{
 }catch{}
 function save(){
  if(!started)return
+ Spoils.watch()
  try{localStorage.setItem(saveName,JSON.stringify({G:{...G,trailVersion:10},p:{x:p.x,y:p.y,dir:p.dir,hp:p.hp,sp:p.sp}}))}
  catch{toast('This browser blocked local saving.')}
 }
@@ -11109,6 +11317,7 @@ const goalObj=()=>G.below?null:points[beats[G.step]?.id]
 const current=()=>G.below?null:G.tracking||(!G.free&&goalObj())
 const chapter=id=>beats.findIndex(o=>o.id===id)
 const guarded=o=>o?.id&&enemies.some(e=>e.pack===o.id||e.id===o.id)
+const combatants=()=>[...enemies,...livingRabbits()]
 const door=o=>['mill','forge','jail'].includes(o.type)
 const reach=o=>['house','forge','mill','jail'].includes(o.type)?84:o.person?39:44
 function inRange(o){if(door(o))return p.y>o.y&&dist(p,o)<47&&clear(p,{x:o.x,y:o.y+8});return Math.hypot(o.x-p.x,o.y-p.y)<reach(o)&&clear(p,nearEdge(o))}
@@ -11140,6 +11349,14 @@ function loadMobs(){
  }
 }
 function fallen(e){
+ if(e.type==='Hare'){
+   const respawns=G.rabbitRespawns??={}
+   if(respawns[e.id])return
+   respawns[e.id]=Date.now()+120000
+   if(Math.random()<.5)Spoils.rabbitHide()
+   else save()
+   return
+ }
  G.slain.push(e.id);enemies=enemies.filter(a=>a!==e);Spoils.reward(e)
  if(e.pack&&!guarded(points[e.pack])&&e.pack!=='bounty')toast('The way is clear.')
  if(e.name==='Warden'){Triumph.rise();points.Warden.x=e.x;points.Warden.y=e.y;G.chain={x:e.x,y:e.y};indexLand();toast('Break the Warden’s chain.')}
@@ -11209,7 +11426,7 @@ function use(o){
  if(!o||!inRange(o))return
  if(o.id==='Bilbo'&&!bilboSafe(o))return
  stop()
- if(o.hp!==undefined){if(enemies.includes(o))Sight.engage(o);return}
+ if(o.hp!==undefined){if(combatants().includes(o))Sight.engage(o);return}
  if(o.below)return Below.use(o)
  if(o.resident)return Townsfolk.talk(o)
  if(o.hunt)return Hunt.use(o)
@@ -11231,11 +11448,11 @@ function use(o){
  if(o.id==='Dobby'&&G.step>=3)return Treats.shop()
  let b=beats[chapter(o.id)]
  if(o.person&&chapter(o.id)>=G.step&&o.id!=='Granden'){
-  let aside={Dobby:'Mind my paw. Stay there.',Bilbo:'I know that smell! Been in the castle pantry again?',Izzy:'If we’ve met before, you’ll have to remind me. It’s been a long morning.',Sprinks:'Is that a pack of cards in your pocket? Take it outside, for pity’s sake.',Cokie:'If the postmaster asks, monsieur, you never saw me.',Nodles:'Look who’s come to pick the crust off my pie. Get yourself a plate.',Mystery:'Stop. I want to see both hands.',lantern:'There’s broth for strangers too. Bring a bowl.',ferry:'New to the marsh? Keep your boots on. The leeches here are big enough to saddle.',rebel:'I don’t know you. Keep your hands where I can see them.',Randios:'Will you look for my page? I don’t dare read it alone.'}
+  let aside={Dobby:'Mind my paw. Stay there.',Bilbo:'I know that smell! Been in the castle pantry again?',Izzy:'If we’ve met before, you’ll have to remind me. It’s been a long morning.',Sprinks:'Is that a pack of cards in your pocket? Take it outside, for pity’s sake.',Cokie:'Salut. If the postmaster asks, you saw a very handsome dog headed the other way.',Nodles:'Look who’s come to pick the crust off my pie. Get yourself a plate.',Mystery:'Stop. I want to see both hands.',lantern:'There’s broth for strangers too. Bring a bowl.',ferry:'New to the marsh? Keep your boots on. The leeches here are big enough to saddle.',rebel:'I don’t know you. Keep your hands where I can see them.',Randios:'Will you look for my page? I don’t dare read it alone.'}
   if(aside[o.id])return speech(o.label,aside[o.id],[['Trade',()=>Treats.shop(o)],['Leave',()=>{}]])
  }
  if(o.person&&chapter(o.id)<G.step){
-   const after={Granden:G.step===1?'Southwest down Milkweed Road, lad. Look under the jug in the cart with the broken wheel.':G.step>=22?'You found her, lad. I knew you would.':'I’ll keep an eye on the gate.',Dobby:G.step<12?'Go on. I’ll watch.':'I’m here.',Bilbo:'I found your other glove! Well. Half of it.',Mystery:G.step===beats.length?'I told you to leave me be.':'Keep your name to yourself. You’ll live longer.',Izzy:'You can use my forge. There’s coal enough for both of us.',Sprinks:'You left the cards in the chest, didn’t you?',Cokie:'I’ve had my fill of the king’s service, mon ami.',Nodles:'Another bowl? Go on, then.',lantern:'We’ve made up the beds. Bring them home.',ferry:'I’ll keep the crossing open.',rebel:G.step<18?'High, low, middle. Then the felt.':'Funny how quiet it gets when the bells stop.',Randios:'Let’s play one more time. You draw the door.'}
+   const after={Granden:G.step===1?'Southwest down Milkweed Road, lad. Look under the jug in the cart with the broken wheel.':G.step>=22?'You found her, lad. I knew you would.':'I’ll keep an eye on the gate.',Dobby:G.step<12?'Go on. I’ll watch.':'I’m here.',Bilbo:'I found your other glove! Well. Half of it.',Mystery:G.step===beats.length?'I told you to leave me be.':'Keep your name to yourself. You’ll live longer.',Izzy:'You can use my forge. There’s coal enough for both of us.',Sprinks:'You left the cards in the chest, didn’t you?',Cokie:'Ça suffit. No more royal errands. If you’ve got work, tell me who’s paying first.',Nodles:'Another bowl? Go on, then.',lantern:'We’ve made up the beds. Bring them home.',ferry:'I’ll keep the crossing open.',rebel:G.step<18?'High, low, middle. Then the felt.':'Funny how quiet it gets when the bells stop.',Randios:'Let’s play one more time. You draw the door.'}
    const gossip={
      Granden:['What keeps the rats out of your barn?', 'The fear of Mystery. I painted two white paws on the door last spring. Haven’t lost a grain since.'],
      Sprinks:['Why do you deal with the windows shut?', 'Last time I drew a king, a tax collector climbed in.'],
@@ -11243,7 +11460,7 @@ function use(o){
      Nodles:['What’s in the stew?', 'A secret. And if you find a brass button, that’s mine.'],
      ferry:['Did you grow up here?', 'I used to be an outsider like you, till she took a dagger to my heart.'],
      rebel:['What’s the worst part of keeping watch?', 'The geese. They know the password.'],
-     Cokie:['Why the long face?', 'The butcher calls me a thief. Monsieur, the sausage was running away.'],
+     Cokie:['What happened at the butcher’s?', 'He says I stole a sausage. Moi? I caught it before it hit the mud. Ungrateful, that man.'],
      Bilbo:['Have you seen my other boot?', 'Yes! Shall I dig it up?']
    }[o.id]
   const roamers=mobs.filter(m=>!m.pack&&m.name!=='Warden'&&G.slain.includes(m.id)&&dist(m,p)>185)
@@ -11319,10 +11536,6 @@ const Sight=(()=>{
    }
    return best
  }
- function canAttack(){
-   const r=attackRange(),near=enemies.filter(e=>e.hp>0&&dist(e,p)<=r&&clear(p,e))
-   return !!pick(near,near[0])
- }
  function engage(e){
    selected=e
    p.dir=Math.atan2(e.y-p.y,e.x-p.x)
@@ -11346,7 +11559,7 @@ const Sight=(()=>{
  function paint(){
    const a=ray()
    if(a===null)return
-   const r=attackRange(),near=enemies.filter(e=>e.hp>0&&dist(e,p)<r+92)
+   const r=attackRange(),near=combatants().filter(e=>e.hp>0&&dist(e,p)<r+92)
    if(!near.length)return
    const target=pick(near.filter(e=>dist(e,p)<=r&&clear(p,e)),null)
    c.save()
@@ -11366,7 +11579,7 @@ const Sight=(()=>{
  window.addEventListener('pointerup',()=>held=false)
  window.addEventListener('pointercancel',reset)
  window.addEventListener('blur',reset)
- return {mouse,reset,ray,pick,canAttack,engage,step,dodge,paint,get facing(){return body??p.dir},get firing(){return held&&active},hold(){held=active}}
+ return {mouse,reset,ray,pick,engage,step,dodge,paint,get facing(){return body??p.dir},get firing(){return held&&active},hold(){held=active}}
 })()
 
 ;
@@ -11829,7 +12042,7 @@ function paint(blend=1){
     guest.dir=Math.atan2(p.y-guest.y,p.x-guest.x);guests.push(guest)
    }
  }
- const layers=[...visible,...guests,p,...enemies.filter(o=>inView(o)),...critters.filter(o=>!G.below&&inView(o)),...GateCat.layers().filter(o=>inView(o,45))]
+ const layers=[...visible,...guests,p,...enemies.filter(o=>inView(o)),...critters.filter(o=>!G.below&&o.hp!==0&&inView(o)),...GateCat.layers().filter(o=>inView(o,45))]
  if(buddy&&buddy.type===G.pet&&(G.pet!=='Bilbo'||bilboTravel()))layers.push(buddy)
  layers.sort((a,b)=>a.y-b.y)
  for(let o of layers)scene(o)
@@ -11886,7 +12099,12 @@ function hud(){
 }
 function updateAnimals(dt){
  for(let a of critters){
-  a.wild=true
+  if(G.below)break
+  if(a.hp===0){
+   if(Date.now()<(G.rabbitRespawns?.[a.id]||0)||dist(p,{x:a.homeX,y:a.homeY})<90)continue
+   if(G.rabbitRespawns)delete G.rabbitRespawns[a.id]
+   Object.assign(a,{x:a.homeX,y:a.homeY,hp:rabbitLife,wait:0,moving:false,walking:false})
+  }
   if(!inView(a))continue
   if((a.wait-=dt)<0){
    a.wait=.4+rand()*1.2;a.moving=rand()<.45
@@ -11942,7 +12160,7 @@ const roadMixer=(()=>{
      b.setAttribute('aria-pressed',String(!muted))
      b.innerHTML=ico(muted?'mute':'sound')
      if(id==='frontSound'){
-       if(!unlocked||muted){
+       if(muted||!lowRoadScore.audible()){
          const play=muted?'Enable sound':'Play theme'
          b.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 17V5L20 3V15M9 7L20 5"/><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></svg>'+play
          b.setAttribute('aria-label',play);b.title=play
@@ -11958,7 +12176,7 @@ const roadMixer=(()=>{
    if(muted){
      ChatVoice.stop();sound('off')
    }else{
-     ChatVoice.unlock();sound('on')
+     sound('on');ChatVoice.unlock()
    }
  }
  function toggle(){
@@ -12009,9 +12227,15 @@ const roadMixer=(()=>{
 })()
 function audioButton(){roadMixer.sync()}
 function unlock(e){
- if(unlocked||e?.target?.closest?.('#audio,#frontSound,#mixSwitch'))return
- roadMixer.activate()
+ if(e?.target?.closest?.('#audio,#frontSound,#mixSwitch'))return
+ // Touch starts are not activation gestures in WebKit. Tap release and
+ // click run here too, including on screens that use only touch controls.
+ if(e?.type==='pointerdown'&&e.pointerType!=='mouse')return
+ if(!unlocked)roadMixer.activate()
+ else if(!muted&&!lowRoadScore.audible()){sound('on');ChatVoice.unlock()}
 }
+for(const event of ['pointerup','touchend','click'])window.addEventListener(event,unlock,{capture:true,passive:true})
+window.addEventListener('road-audio-state',audioButton)
 function toggleSound(){roadMixer.toggle()}
 function settings(){roadMixer.panel()}
 
@@ -12117,7 +12341,7 @@ screenCanvas.onwheel=e=>{if(started&&!box.open)zoom(clamp(G.scale+Math.sign(e.de
 function pointer(e){
  const a={x:cx+e.clientX*worldW/innerWidth,y:cy+e.clientY*worldH/innerHeight}
  let best=null,d=Infinity
- for(let o of [...visible.filter(available),...enemies]){
+ for(let o of [...visible.filter(available),...combatants()]){
  let tall=['mill','forge','jail'].includes(o.type)
  let r=Math.hypot((a.x-o.x)/(tall?2:1),a.y-o.y+(tall?28:o.resource?5:o.type==='seal'?55:14))
  if(r<d&&r<(tall?39:18)){best=o;d=r}
@@ -12137,7 +12361,12 @@ screenCanvas.onpointerdown=e=>{
    else if(!hover?.hp)toast('Aim at an enemy.')
    return
  }
- if(hover?.hp){Sight.hold();p.dir=Math.atan2(hover.y-p.y,hover.x-p.x);if(dist(p,hover)<=attackRange()&&clear(p,hover))hot('j');else go(hover,true)}
+ if(hover?.hp){
+   const target=hover
+   Sight.hold()
+   if(dist(p,target)<=attackRange()&&clear(p,target)){stop();Sight.engage(target)}
+   else go(target,true)
+ }
  else if(hover)go(hover,true)
  else if(e.pointerType==='mouse'&&Sight.ray()!==null&&enemies.some(o=>dist(p,o)<attackRange()+64)){
    Sight.hold();hot('j')
@@ -12148,7 +12377,7 @@ function tick(dt){
  time+=dt
  walk(dt);if(box.open)return
  Sight.step(dt)
- if((keys['1']||Sight.firing)&&!Combat.cd('j')&&!Combat.locked()&&Sight.canAttack())Combat.action('j')
+ if((keys['1']||Sight.firing)&&!Combat.cd('j')&&!Combat.locked())Combat.action('j')
  Combat.step(dt);if(box.open)return
  updateAnimals(dt)
  if(!G.below){
@@ -12176,6 +12405,7 @@ function boot(){
  Money.init();Armory.init();migrateLessons()
  const lower=G.below;G.below=false;Extras.init();Below.init();Hunt.init();landmarks();wild();Forage.init();Treats.init();Windfalls.init()
  Townsfolk.init()
+ Spoils.watch()
  if(G.chain){G.chain=landing(G.chain.x,G.chain.y);Object.assign(points.Warden,G.chain)}
  indexLand();G.below=lower;if(lower)Below.resume();Nav.build()
  if(solid(p.x,p.y))Object.assign(p,landing(p.x,p.y))
@@ -12905,8 +13135,7 @@ $('resume').hidden=!hasAdventure
 $('resume').onclick=()=>schools[G.job]?enterGame():customize(false,true)
 $('createNew').onclick=()=>{sound('click');customize()}
 $('prefs').onclick=settings
-$('credits').onclick=()=>modal('Mystery at Hand','<b>Chapter I &nbsp;·&nbsp; Find Randios</b><br>Written and built for Vibe Coded.<br><br><b>Music</b><br>“A Light Beyond the Ford” and “Under the Seal”<br>Original score for clarinet, flute, strings, horn, harp and bells.<br><small>Instrument samples from VSCO 2 Community Edition by Sam Gossner and Simon Dalzell, edited by Elan Hickler (CC0).</small><br><br><b>Type</b><br>Grenze Gotisch, Cinzel, Cormorant Garamond, Almendra and IM Fell English.<br><br>Art, music and dialogue play locally in your browser.',[['Return to title',()=>{}]],'panel')
-$('frontSound').onclick=()=>{if(!unlocked&&!muted)roadMixer.activate();else toggleSound()}
+$('frontSound').onclick=()=>{if(!muted&&!lowRoadScore.audible())roadMixer.activate();else toggleSound()}
 $('full').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').hidden=true}
 }

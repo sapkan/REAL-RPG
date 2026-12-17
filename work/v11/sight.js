@@ -31,10 +31,6 @@ const Sight=(()=>{
    }
    return best
  }
- function canAttack(){
-   const r=attackRange(),near=enemies.filter(e=>e.hp>0&&dist(e,p)<=r&&clear(p,e))
-   return !!pick(near,near[0])
- }
  function engage(e){
    selected=e
    p.dir=Math.atan2(e.y-p.y,e.x-p.x)
@@ -58,7 +54,7 @@ const Sight=(()=>{
  function paint(){
    const a=ray()
    if(a===null)return
-   const r=attackRange(),near=enemies.filter(e=>e.hp>0&&dist(e,p)<r+92)
+   const r=attackRange(),near=combatants().filter(e=>e.hp>0&&dist(e,p)<r+92)
    if(!near.length)return
    const target=pick(near.filter(e=>dist(e,p)<=r&&clear(p,e)),null)
    c.save()
@@ -78,5 +74,5 @@ const Sight=(()=>{
  window.addEventListener('pointerup',()=>held=false)
  window.addEventListener('pointercancel',reset)
  window.addEventListener('blur',reset)
- return {mouse,reset,ray,pick,canAttack,engage,step,dodge,paint,get facing(){return body??p.dir},get firing(){return held&&active},hold(){held=active}}
+ return {mouse,reset,ray,pick,engage,step,dodge,paint,get facing(){return body??p.dir},get firing(){return held&&active},hold(){held=active}}
 })()

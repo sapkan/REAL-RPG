@@ -170,7 +170,7 @@ function walk(dt){
  if(x||y)stop()
  if(Combat.locked())return
  if(intent?.hp!==undefined){
-   if(intent.hp<=0||!enemies.includes(intent))return stop()
+   if(intent.hp<=0||!combatants().includes(intent))return stop()
    if(dist(p,intent)<=attackRange()&&clear(p,intent)){
      const target=intent;stop();return Sight.engage(target)
    }

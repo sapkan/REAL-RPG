@@ -166,7 +166,7 @@ function strike(special){
  const tintBlade=tint[G.weapon]||tint.steel
  const color=special?'#98fff6':finisher?'#ffcf57':tintBlade
  let nearest=null,closest=Infinity
- const nearby=enemies.filter(e=>{
+ const nearby=combatants().filter(e=>{
    if(e.hp<=0||dist(p,e)>r||!clear(p,e))return false
    const weight=dist(p,e)-Math.cos(angle(p,e)-p.dir)*11
    if(weight<closest){nearest=e;closest=weight}
@@ -186,7 +186,7 @@ function strike(special){
    pulse(p,r,'#a2ffff')
    for(let i=0;i<12;i++)sparks(offset(p,i*tau/12,r-15),color,2,i*tau/12)
  }
- sound('hit')
+ sound(nearest?'hit':'swing')
  if(special&&G.charm==='echo')recover(10)
  if(!nearest)return
  shake=special?2.8:finisher?2:1
@@ -222,8 +222,8 @@ function strike(special){
  }
 }
 let ward=0,bones=0,inspire=0,shade=0,spectralTick=0
-function targets(from,r){
- return enemies.filter(e=>e.hp>0&&dist(from,e)<=r&&clear(from,e)).sort((a,b)=>dist(from,a)-dist(from,b))
+function targets(from,r,includeWild=true){
+ return (includeWild?combatants():enemies).filter(e=>e.hp>0&&dist(from,e)<=r&&clear(from,e)).sort((a,b)=>dist(from,a)-dist(from,b))
 }
 function beam(a,b,col,bend=0){
  fx('beam',a,.23,{dx:b.x-a.x,dy:b.y-a.y,bend,col})
@@ -236,7 +236,7 @@ function classStep(dt){
    shade-=dt;spectralTick-=dt
    if(spectralTick<=0){
      for(let i=0;i<(lesson('twins')?2:1);i++){
-       const foe=targets(p,lesson('haunt')?196:145)[0]
+       const foe=targets(p,lesson('haunt')?196:145,false)[0]
        if(foe){beam(shadePosition(i),foe,'#b4f2ed');hurt(foe,Math.floor(power()*(lesson('fang')?1:.74)),'#b4f2ed');spectralTick=1}
      }
    }
@@ -283,15 +283,24 @@ function cast(k){
  const near=reach?(k==='e'?[]:targets(p,reach)):targets(p,k==='j'?attackRange():job==='bard'?118:job==='necromancer'?134:attackRange())
  const radius=lesson('rime')?146:104
  const aim=Sight.pick(near,near.includes(hover)?hover:near.find(e=>Math.cos(angle(p,e)-p.dir)>.35)||near[0])
- const needsTarget=idx>=4?k!=='e':k==='j'||job==='mage'||job==='bard'&&idx>=2||job==='necromancer'&&k==='t'
- if(needsTarget&&(!aim||job==='mage'&&k==='r'&&dist(p,near[0])>radius)){
-   pop(p,'Out of reach','#ffe3aa')
-   return
- }
  if(aim)p.dir=angle(p,aim)
+ else if(Sight.ray()!==null)p.dir=Sight.ray()
  timers[k]=duration(k)*(k==='j'&&inspire>0?.5:1)
  if(k!=='j'){timers.j=Math.max(.24,cd('j'));pop(p,title,col)}
  heroSwing={life:.24,t:0};p.attack=.01
+ if(!aim&&(k==='j'||k==='v'||job==='mage'&&(k==='k'||k==='t'))){
+   const reach=job==='warrior'?86:Math.min(105,attackRange())
+   let end=offset(p,p.dir,reach)
+   for(let d=4;d<=reach;d+=4){
+     const probe=offset(p,p.dir,d)
+     if(solid(probe.x,probe.y)){end=offset(p,p.dir,d-4);break}
+   }
+   beam(p,end,col,job==='mage'?-13:job==='bard'?10:0)
+   if(k!=='j')pulse(end,31,col)
+   if(job==='mage')MageAudio.play(k,[end.x-p.x])
+   else sound(job==='warrior'?'swing':job==='bard'?'middle':'low')
+   return
+ }
  const hit=(e,m,heavy=false)=>{
    if(e.hp<=0)return
    const b=mind(e)
@@ -408,7 +417,8 @@ function advancedCast(k,job,reach,near,aim,hit,col){
  if(k==='v'){
    if(warrior){
      const line=near.filter(e=>Math.cos(angle(p,e)-p.dir)>0&&Math.abs(Math.sin(angle(p,e)-p.dir)*dist(p,e))<=17)
-     beam(p,line[line.length-1],col)
+     if(line.length)beam(p,line[line.length-1],col)
+     else beam(p,offset(p,p.dir,reach),col)
      for(const e of line){hit(e,2.6,true);interrupt(e,1)}
    }else if(mage){
      const fire='#ff934c'
@@ -691,7 +701,7 @@ function tickEnemy(e,dt){
 function throwBall(target){
  if(!G.ballOwned||p.hp<=0||rolling>0)return false
  if(cd('ball')>0){toast('Ball ready in '+Math.ceil(cd('ball'))+'s.');return false}
- const near=targets(p,180)
+ const near=targets(p,180,false)
  const e=target?(near.includes(target)?target:null):Sight.pick(near,near[0])
  if(!e){toast('Aim at an enemy within throwing range.');return false}
  if(e.name==='Warden'){toast('The Warden ignores the ball.');return false}

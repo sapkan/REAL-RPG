@@ -99,7 +99,7 @@ screenCanvas.onwheel=e=>{if(started&&!box.open)zoom(clamp(G.scale+Math.sign(e.de
 function pointer(e){
  const a={x:cx+e.clientX*worldW/innerWidth,y:cy+e.clientY*worldH/innerHeight}
  let best=null,d=Infinity
- for(let o of [...visible.filter(available),...enemies]){
+ for(let o of [...visible.filter(available),...combatants()]){
  let tall=['mill','forge','jail'].includes(o.type)
  let r=Math.hypot((a.x-o.x)/(tall?2:1),a.y-o.y+(tall?28:o.resource?5:o.type==='seal'?55:14))
  if(r<d&&r<(tall?39:18)){best=o;d=r}
@@ -119,7 +119,12 @@ screenCanvas.onpointerdown=e=>{
    else if(!hover?.hp)toast('Aim at an enemy.')
    return
  }
- if(hover?.hp){Sight.hold();p.dir=Math.atan2(hover.y-p.y,hover.x-p.x);if(dist(p,hover)<=attackRange()&&clear(p,hover))hot('j');else go(hover,true)}
+ if(hover?.hp){
+   const target=hover
+   Sight.hold()
+   if(dist(p,target)<=attackRange()&&clear(p,target)){stop();Sight.engage(target)}
+   else go(target,true)
+ }
  else if(hover)go(hover,true)
  else if(e.pointerType==='mouse'&&Sight.ray()!==null&&enemies.some(o=>dist(p,o)<attackRange()+64)){
    Sight.hold();hot('j')
@@ -130,7 +135,7 @@ function tick(dt){
  time+=dt
  walk(dt);if(box.open)return
  Sight.step(dt)
- if((keys['1']||Sight.firing)&&!Combat.cd('j')&&!Combat.locked()&&Sight.canAttack())Combat.action('j')
+ if((keys['1']||Sight.firing)&&!Combat.cd('j')&&!Combat.locked())Combat.action('j')
  Combat.step(dt);if(box.open)return
  updateAnimals(dt)
  if(!G.below){
@@ -158,6 +163,7 @@ function boot(){
  Money.init();Armory.init();migrateLessons()
  const lower=G.below;G.below=false;Extras.init();Below.init();Hunt.init();landmarks();wild();Forage.init();Treats.init();Windfalls.init()
  Townsfolk.init()
+ Spoils.watch()
  if(G.chain){G.chain=landing(G.chain.x,G.chain.y);Object.assign(points.Warden,G.chain)}
  indexLand();G.below=lower;if(lower)Below.resume();Nav.build()
  if(solid(p.x,p.y))Object.assign(p,landing(p.x,p.y))

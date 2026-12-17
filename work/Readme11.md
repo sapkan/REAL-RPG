@@ -90,7 +90,7 @@ The clerk’s chest, the bell ropes, the needle lock and the Warden’s clasp ea
 ### Things worth finding
 
 * Light waystones to build your own fast travel network. A campfire restores health and sets your checkpoint. Brew one Kingfoil into a portable healing tonic or add a lantern cap to make two.
-* As you progress, violet stars mark travellers with errands and their clues. Red shields mark guild hunters. Speak with them in person to accept work. Leaving the immediate hunting ground cancels that encounter.
+* As you progress, violet stars mark travellers with errands and their clues. Red shields mark guild hunters. Speak with them in person to accept work. If you leave the hunting ground, the encounter pauses. Return to the hunter to resume your current wave.
 * Follow black stair marks to the Drowned Archive. The dungeon connects three parts of the surface. Its central tomb rewards a complete investigation.
 * Collect wild ingredients. Choose **Cook at the fire** at a campfire to see recipes and where ingredients grow. A patch grows back after fourteen other gathers.
 * Red marks show an incoming blow. Roll through the moment of impact or leave the marked ground. A missed attack exposes the Warden.

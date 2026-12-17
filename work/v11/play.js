@@ -26,6 +26,7 @@ try{
 }catch{}
 function save(){
  if(!started)return
+ Spoils.watch()
  try{localStorage.setItem(saveName,JSON.stringify({G:{...G,trailVersion:10},p:{x:p.x,y:p.y,dir:p.dir,hp:p.hp,sp:p.sp}}))}
  catch{toast('This browser blocked local saving.')}
 }
@@ -33,6 +34,7 @@ const goalObj=()=>G.below?null:points[beats[G.step]?.id]
 const current=()=>G.below?null:G.tracking||(!G.free&&goalObj())
 const chapter=id=>beats.findIndex(o=>o.id===id)
 const guarded=o=>o?.id&&enemies.some(e=>e.pack===o.id||e.id===o.id)
+const combatants=()=>[...enemies,...livingRabbits()]
 const door=o=>['mill','forge','jail'].includes(o.type)
 const reach=o=>['house','forge','mill','jail'].includes(o.type)?84:o.person?39:44
 function inRange(o){if(door(o))return p.y>o.y&&dist(p,o)<47&&clear(p,{x:o.x,y:o.y+8});return Math.hypot(o.x-p.x,o.y-p.y)<reach(o)&&clear(p,nearEdge(o))}
@@ -64,6 +66,14 @@ function loadMobs(){
  }
 }
 function fallen(e){
+ if(e.type==='Hare'){
+   const respawns=G.rabbitRespawns??={}
+   if(respawns[e.id])return
+   respawns[e.id]=Date.now()+120000
+   if(Math.random()<.5)Spoils.rabbitHide()
+   else save()
+   return
+ }
  G.slain.push(e.id);enemies=enemies.filter(a=>a!==e);Spoils.reward(e)
  if(e.pack&&!guarded(points[e.pack])&&e.pack!=='bounty')toast('The way is clear.')
  if(e.name==='Warden'){Triumph.rise();points.Warden.x=e.x;points.Warden.y=e.y;G.chain={x:e.x,y:e.y};indexLand();toast('Break the Warden’s chain.')}
@@ -133,7 +143,7 @@ function use(o){
  if(!o||!inRange(o))return
  if(o.id==='Bilbo'&&!bilboSafe(o))return
  stop()
- if(o.hp!==undefined){if(enemies.includes(o))Sight.engage(o);return}
+ if(o.hp!==undefined){if(combatants().includes(o))Sight.engage(o);return}
  if(o.below)return Below.use(o)
  if(o.resident)return Townsfolk.talk(o)
  if(o.hunt)return Hunt.use(o)
@@ -155,11 +165,11 @@ function use(o){
  if(o.id==='Dobby'&&G.step>=3)return Treats.shop()
  let b=beats[chapter(o.id)]
  if(o.person&&chapter(o.id)>=G.step&&o.id!=='Granden'){
-  let aside={Dobby:'Mind my paw. Stay there.',Bilbo:'I know that smell! Been in the castle pantry again?',Izzy:'If we’ve met before, you’ll have to remind me. It’s been a long morning.',Sprinks:'Is that a pack of cards in your pocket? Take it outside, for pity’s sake.',Cokie:'If the postmaster asks, monsieur, you never saw me.',Nodles:'Look who’s come to pick the crust off my pie. Get yourself a plate.',Mystery:'Stop. I want to see both hands.',lantern:'There’s broth for strangers too. Bring a bowl.',ferry:'New to the marsh? Keep your boots on. The leeches here are big enough to saddle.',rebel:'I don’t know you. Keep your hands where I can see them.',Randios:'Will you look for my page? I don’t dare read it alone.'}
+  let aside={Dobby:'Mind my paw. Stay there.',Bilbo:'I know that smell! Been in the castle pantry again?',Izzy:'If we’ve met before, you’ll have to remind me. It’s been a long morning.',Sprinks:'Is that a pack of cards in your pocket? Take it outside, for pity’s sake.',Cokie:'Salut. If the postmaster asks, you saw a very handsome dog headed the other way.',Nodles:'Look who’s come to pick the crust off my pie. Get yourself a plate.',Mystery:'Stop. I want to see both hands.',lantern:'There’s broth for strangers too. Bring a bowl.',ferry:'New to the marsh? Keep your boots on. The leeches here are big enough to saddle.',rebel:'I don’t know you. Keep your hands where I can see them.',Randios:'Will you look for my page? I don’t dare read it alone.'}
   if(aside[o.id])return speech(o.label,aside[o.id],[['Trade',()=>Treats.shop(o)],['Leave',()=>{}]])
  }
  if(o.person&&chapter(o.id)<G.step){
-   const after={Granden:G.step===1?'Southwest down Milkweed Road, lad. Look under the jug in the cart with the broken wheel.':G.step>=22?'You found her, lad. I knew you would.':'I’ll keep an eye on the gate.',Dobby:G.step<12?'Go on. I’ll watch.':'I’m here.',Bilbo:'I found your other glove! Well. Half of it.',Mystery:G.step===beats.length?'I told you to leave me be.':'Keep your name to yourself. You’ll live longer.',Izzy:'You can use my forge. There’s coal enough for both of us.',Sprinks:'You left the cards in the chest, didn’t you?',Cokie:'I’ve had my fill of the king’s service, mon ami.',Nodles:'Another bowl? Go on, then.',lantern:'We’ve made up the beds. Bring them home.',ferry:'I’ll keep the crossing open.',rebel:G.step<18?'High, low, middle. Then the felt.':'Funny how quiet it gets when the bells stop.',Randios:'Let’s play one more time. You draw the door.'}
+   const after={Granden:G.step===1?'Southwest down Milkweed Road, lad. Look under the jug in the cart with the broken wheel.':G.step>=22?'You found her, lad. I knew you would.':'I’ll keep an eye on the gate.',Dobby:G.step<12?'Go on. I’ll watch.':'I’m here.',Bilbo:'I found your other glove! Well. Half of it.',Mystery:G.step===beats.length?'I told you to leave me be.':'Keep your name to yourself. You’ll live longer.',Izzy:'You can use my forge. There’s coal enough for both of us.',Sprinks:'You left the cards in the chest, didn’t you?',Cokie:'Ça suffit. No more royal errands. If you’ve got work, tell me who’s paying first.',Nodles:'Another bowl? Go on, then.',lantern:'We’ve made up the beds. Bring them home.',ferry:'I’ll keep the crossing open.',rebel:G.step<18?'High, low, middle. Then the felt.':'Funny how quiet it gets when the bells stop.',Randios:'Let’s play one more time. You draw the door.'}
    const gossip={
      Granden:['What keeps the rats out of your barn?', 'The fear of Mystery. I painted two white paws on the door last spring. Haven’t lost a grain since.'],
      Sprinks:['Why do you deal with the windows shut?', 'Last time I drew a king, a tax collector climbed in.'],
@@ -167,7 +177,7 @@ function use(o){
      Nodles:['What’s in the stew?', 'A secret. And if you find a brass button, that’s mine.'],
      ferry:['Did you grow up here?', 'I used to be an outsider like you, till she took a dagger to my heart.'],
      rebel:['What’s the worst part of keeping watch?', 'The geese. They know the password.'],
-     Cokie:['Why the long face?', 'The butcher calls me a thief. Monsieur, the sausage was running away.'],
+     Cokie:['What happened at the butcher’s?', 'He says I stole a sausage. Moi? I caught it before it hit the mud. Ungrateful, that man.'],
      Bilbo:['Have you seen my other boot?', 'Yes! Shall I dig it up?']
    }[o.id]
   const roamers=mobs.filter(m=>!m.pack&&m.name!=='Warden'&&G.slain.includes(m.id)&&dist(m,p)>185)

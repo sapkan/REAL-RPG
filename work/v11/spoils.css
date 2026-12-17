@@ -1,12 +1,24 @@
-#spoils{position:absolute;bottom:23%;left:1.2%;display:grid;justify-items:start;gap:4px;pointer-events:none}
-#spoils>*{margin:0;min-height:0;border:0;border-left:2px solid currentColor;border-radius:0;box-shadow:none;background:linear-gradient(90deg,#160f12ed,#21161ee6 82%,#21161e00);color:#ffd585;display:flex;gap:8px;align-items:center;padding:4px 28px 4px 8px;font:16px Title,Georgia;text-align:left;line-height:1.15;text-shadow:0 1px 2px #000}
-#spoils small{display:block;color:#f5daaa;font:14px Georgia}
-#spoils button{pointer-events:auto;cursor:pointer}
-#spoils button:hover{background:#37261eef}
-@media(max-width:760px),(pointer:coarse){
- #spoils{bottom:auto;top:28%;left:5px}
- #spoils>*{font-size:13px;padding:3px 12px 3px 4px;gap:4px}
- #spoils img{width:28px;height:28px}
- #spoils small{font-size:12px}
- #spoils>*:first-child:nth-last-child(3){display:none}
+#spoils{position:absolute;bottom:23%;left:1.2%;display:grid;justify-items:start;gap:4px;pointer-events:none;max-width:min(315px,38vw)}
+#hud #spoils .received{
+  display:flex;align-items:center;gap:.48em;padding:.25em .75em .25em .36em;
+  width:fit-content;max-width:100%;min-height:0;margin:0;
+  border:1px solid #795d3b;border-left:2px solid #cda76c;border-radius:0;
+  background:linear-gradient(100deg,#241c14f5,#120d0ae8);box-shadow:inset 0 0 0 1px #080502,0 2px 4px #08040166;
+  color:var(--item-color,#fbe4b1);font:17px/1.1 Body,Georgia,serif;text-shadow:0 1px 1px #000;text-align:left;
+  animation:received 4.5s both
 }
+#spoils .received strong{font-weight:normal}
+#spoils .received small{display:block;color:#f3d6a4;font:14px Body,Georgia}
+#spoils .received img{flex:none;object-fit:contain}
+#spoils button.received{pointer-events:auto;cursor:pointer}
+#hud #spoils button.received:hover{border-color:#eac17b}
+#hud #spoils .received:is(:hover,:focus-visible),body:has(#box[open]) #hud #spoils .received{animation-play-state:paused}
+@keyframes received{0%{opacity:0;transform:translateY(4px)}5%,91%{opacity:1;transform:none}100%{opacity:0}}
+@media(max-width:760px),(pointer:coarse){
+ #spoils{bottom:auto;top:28%;left:6px;max-width:min(250px,66vw)}
+ #hud #spoils .received{font-size:15px;gap:.32em;padding:.2em .48em .2em .3em}
+ #spoils img{width:25px;height:25px}
+ #spoils .received small{font-size:13px}
+ #hud #spoils .received:first-child:nth-last-child(3){visibility:hidden;position:absolute}
+}
+@media(prefers-reduced-motion:reduce){@keyframes received{0%,92%{opacity:1}100%{opacity:0}}}
