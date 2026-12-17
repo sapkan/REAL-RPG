@@ -1,0 +1,59 @@
+/* Fine ink and warm, burnished brass. */
+#world,#speaker,#face,#headshot,#preview,#classes img,#bar img,.gearPortrait .gearHero,#abilities .ico,#mini{image-rendering:auto}
+#opening p+p{color:#e9cf94}
+#opening .gold{width:min(99%,18em)}
+#talentNotice{display:block;position:absolute;right:1.5em;bottom:6.4em;letter-spacing:.01em;font:1.1em Title;text-align:center;color:#ffe2a4;background:linear-gradient(90deg,transparent,#0b1a2de8 10%,#0b1a2de8 90%,transparent);border-block:1px solid #fad07991;padding:.5em 1.4em}
+#quest{max-width:23em;line-height:1.28;font-size:1.06em;padding:.5em 1.5em .55em .9em;top:7.55em;background:linear-gradient(90deg,#0c1624ec,#111a2cdf 60%,transparent)}
+#quest em{font-size:1.23em}
+#quest strong{display:none}
+#portrait,#miniFrame{background:radial-gradient(#47525a,#0a1624 80%);box-shadow:0 0 0 2px #18202c,0 0 0 3px #9a6b3b,0 2px 6px 4px #14142b61}
+#name{white-space:nowrap}
+#controls{font:1.05em Body;color:#ffecc8;background:linear-gradient(90deg,#071628d4,#081628b5)}
+#bar{gap:.48em;background:linear-gradient(#444150,#101423);box-shadow:inset 0 0 0 2px #101729,0 0 0 2px #141423,0 3px 10px #17112569;border:1px solid #dbb375;padding:.5em .9em}
+#bar .slot{background:radial-gradient(#425671,#0c1320 72%);border:1px solid #cc9859;width:3.48em;height:3.48em;box-shadow:inset 0 0 0 2px #111622,0 0 0 1px #0a162b}
+#bar .slot img{width:76%}
+#bar .slot kbd,#menu .slot kbd{font:1em/1 Body;padding:.1em .39em;bottom:-.9em;color:#fff0c8;text-align:center;background:#101827;border-color:#ab844d}
+#area,#menu .slot,#settings,#audio{background:#152033f5}
+#menu .slot{width:2.96em;height:2.96em}
+#menu img{width:2.1em}
+#bar .slot:hover{border-color:#fff4b4}
+#miniFrame{width:10.4em;height:10.4em}
+#toast{font:1.17em Body;background:#0b182be8}
+dialog{font-size:clamp(17px,1.43vw,23px)}
+#classes button{font-size:.91em}
+@media(pointer:coarse){#talentNotice{top:11.2em;bottom:auto;right:1em}}
+@media(max-width:700px){
+ #quest{font-size:1.16em;max-width:16em}
+ #miniFrame{width:min(9em,26vw);height:min(9em,26vw)}
+ #talentNotice{left:1.25em;right:auto;top:13.15em;font-size:1.11em}
+ #bar .slot{width:3.8em;height:3.8em}
+}
+@media(max-height:470px){#quest{font-size:1em}#talentNotice{left:1em;right:auto;top:12em;font-size:1em}#talentNotice{height:max-content}#menu{font-size:.87em}}
+body:has(#box.speech[open]) #hud{visibility:hidden}
+#bar .slot[aria-label=Roll]{margin-left:.6em}
+#bar .slot kbd{min-width:1.65em;font-weight:700}
+@media(max-width:1200px){#controls{font-size:.9em;gap:.75em}}
+@media(max-width:1090px){#controls{display:none}}
+@media(max-width:765px){#hud #menu{bottom:8em}}
+@media(pointer:coarse),(max-width:540px){
+ #hud #bar{display:grid;grid-template-columns:repeat(3,1fr);bottom:1.45em;right:1.4em;left:auto;transform:none;align-items:end;gap:.53em;padding:.56em}
+ #hud #bar:has(#skill-r[hidden]){grid-template-columns:repeat(2,1fr)}
+ #bar:before,#bar:after{display:none}
+ #bar .slot[aria-label=Roll]{margin:0}
+ #hud #menu{bottom:11.9em;right:1.5em}
+ #bar:has(#skill-v:not([hidden]))~#menu{bottom:16.5em!important}
+ #hud:has(#skill-v:not([hidden])) #menu{bottom:16.5em}
+}
+@media(max-width:540px) and (pointer:fine){#hud #bar{row-gap:1.6em}#hud #menu{bottom:13.5em}#hud:has(#skill-v:not([hidden])) #menu{bottom:19em!important}}
+@media(pointer:coarse) and (max-height:480px){#hud #bar{font-size:.91em}#hud #menu{bottom:10.8em}#hud #bar:has(#skill-v:not([hidden]))~#menu{bottom:15em!important}}
+
+@media(max-width:360px){
+ #north{gap:.72em}
+ #quest{max-width:15em}
+}
+@media(pointer:coarse) and (min-width:701px) and (min-height:471px){
+ #talentNotice{top:13.5em}
+}
+#box .questEntry{display:block;line-height:1.18}
+#box .questEntry small{display:block;margin-top:.24em}
+#box .questEntry.closed{font-size:.91em;color:#cbbca3}

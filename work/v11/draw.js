@@ -1,4 +1,55 @@
 let visible=[],lastMap=-10,hover=null,scenePattern,hudKey='',minimap=$('mini').getContext('2d'),frameCount=0
+// Gameplay steps at 60 Hz. Draw between the previous and current samples
+// so render cadence and pixel rounding do not determine movement cadence.
+let lastMotion=new WeakMap(),motionBlend=1
+function resetMotion(){lastMotion=new WeakMap()}
+function sampleMotion(){
+ function sample(actor){
+  const previous=lastMotion.get(actor)
+  if(previous){
+   const d=Math.hypot(actor.x-previous.x,actor.y-previous.y)
+   if(d<24)previous.distance=(previous.distance+d)%840
+   previous.x=actor.x
+   previous.y=actor.y
+  }else lastMotion.set(actor,{x:actor.x,y:actor.y,distance:0})
+ }
+ sample(p)
+ if(buddy)sample(buddy)
+ for(const enemy of enemies)sample(enemy)
+ if(!G.below){
+  for(const animal of critters)if(inView(animal,24))sample(animal)
+  for(const person of visible)if(person.resident)sample(person)
+  for(const animal of GateCat.layers())if(animal.gateCat)sample(animal)
+ }
+}
+function renderPoint(o){
+ const previous=lastMotion.get(o)
+ if(!previous||motionBlend===1||Math.abs(previous.x-o.x)+Math.abs(previous.y-o.y)>48)return o
+ return {x:previous.x+(o.x-previous.x)*motionBlend,y:previous.y+(o.y-previous.y)*motionBlend}
+}
+function renderGait(o,stride){
+ const previous=lastMotion.get(o)
+ if(!previous)return 0
+ const distance=Math.hypot(o.x-previous.x,o.y-previous.y)
+ // Advancing the gait by distance prevents the clock choosing a random pose
+ // after a pause or while a slower actor is only creeping forwards.
+ return (previous.distance+(distance<24?distance*motionBlend:0))/stride
+}
+// Give the sprite stable eight-way poses without changing combat angles.
+// In particular, small left/right corrections around north or south should
+// never flip the entire sprite, its weapon, or its markings.
+const actorHeadings=new WeakMap()
+function spriteHeading(o,desired=o.dir){
+ if(!Number.isFinite(desired))desired=Math.PI/2
+ const old=actorHeadings.get(o)
+ if(old!==undefined){
+  const offset=desired-old
+  if(Math.abs(Math.atan2(sin(offset),cos(offset)))<=Math.PI/8+.14)return old
+ }
+ const heading=Math.round(desired/(Math.PI/4))*(Math.PI/4)
+ actorHeadings.set(o,heading)
+ return heading
+}
 function resize(){
  const ratio=innerWidth/innerHeight
  worldW=2*Math.round(clamp(442*ratio,380,960)*G.scale/2)
@@ -99,7 +150,6 @@ function followBilbo(dt){
 function visibleObject(o){
  if(o.type==='Bilbo'&&!bilboSafe(o))return false
  if(o.silver&&G.pickedSilv.includes(o.i))return false
- if(o.treat&&!Treats.ready(o))return false
  if(o.resource&&!Forage.ready(o))return false
  if(o.id==='Randios'&&G.step<21)return false
  if(o.id===G.pet&&G.step>chapter(G.pet))return false
@@ -114,10 +164,34 @@ function closest(){
 }
 function scene(o){
  let {x,y,type:n}=o
- if(o===p){Triumph.hero();return}
- if(o.name&&o.hp!==undefined){actor(c,o.name,Math.round(x),Math.round(y),time,o.moving,o.dir,o.attack);return}
- if(o===buddy||o.wild){actor(c,n,Math.round(x),Math.round(y),time,o.moving,o.dir,0);return}
- if(o.person){actor(c,['Ada','Kit','Randios','Fen'].includes(o.label)?o.label:n,x,y,time,false,dist(p,o)<110?Math.atan2(p.y-y,p.x-x):1.55,0);if(o.hunt)Hunt.draw(c,o,time);return}
+ if(o===p){Triumph.hero(renderPoint(o));return}
+ if(o.gateCat||o.catPellet){GateCat.draw(c,o,renderPoint(o));return}
+ if(o.name&&o.hp!==undefined){
+   const q=renderPoint(o)
+   const desired=o.moving&&!o.attack?(o.travelHeading??o.dir):o.dir
+   const heading=spriteHeading(o,desired)
+   actor(c,o.name,q.x,q.y,time,o.moving,heading,o.attack,renderGait(o,o.name==='Hound'?28:35))
+   return
+ }
+ if(o===buddy||o.wild){
+   const q=renderPoint(o)
+   actor(c,n,q.x,q.y,time,o.walking??o.moving,spriteHeading(o),0,renderGait(o,28))
+   return
+ }
+ if(o.resident){
+   const q=renderPoint(o)
+   actor(c,n,q.x,q.y,time,o.moving,spriteHeading(o),0,renderGait(o,35))
+   return
+ }
+ if(o.person){
+   const near=dist(p,o)
+   // Keep facing across the interaction boundary until the player moves away.
+   o.looksAtPlayer=near<(o.looksAtPlayer?124:104)
+   const heading=spriteHeading(o,o.looksAtPlayer?Math.atan2(p.y-y,p.x-x):Math.PI/2)
+   actor(c,['Ada','Kit','Randios','Fen'].includes(o.label)?o.label:n,x,y,time,false,heading,0)
+   if(o.hunt)Hunt.draw(c,o,time)
+   return
+ }
  if(n==='keep'){keep(c,x,y,time);return}
  if(n==='skiff'){
   c.save();c.translate(x,y)
@@ -132,10 +206,9 @@ function scene(o){
  if(n==='arena'){if(G.step===19&&G.chain)icon(c,'key',Math.round(x)-12,Math.round(y)-20,24);return}
  if(o.below||n==="sconce")return Below.draw(c,o,time)
  if(o.silver)return Windfalls.draw(o)
- if(o.treat)return Treats.draw(c,o,time)
  if(o.resource)return Forage.draw(c,o,time)
  let tall=['mill','forge','jail','house','tent'].includes(n)
- if((tall||scenery.has(n)||n==='lamp'||n==='shrine'||n==='wall'||n==='bell')&&Math.abs(x-p.x)<(tall?84:treeTypes.includes(n)?52:23)&&y>p.y&&y-p.y<(tall?110:treeTypes.includes(n)?86:n==='shrine'?65:n==='lamp'?49:32))c.globalAlpha=.39
+ if((tall||scenery.has(n)||n==='lamp'||n==='shrine'||n==='wall'||n==='bell')&&Math.abs(x-p.x)<(tall?84:treeTypes.includes(n)?58:23)&&y>p.y&&y-p.y<(tall?110:treeTypes.includes(n)?105:n==='shrine'?65:n==='lamp'?49:32))c.globalAlpha=.39
  if(treeTypes.includes(n)&&scenery.has(n)){
    c.save();c.translate(x,y);c.rotate(Triumph.sway(o));c.translate(-x,-y);Grove(c,n,x,y,o.seed);c.restore()
  }else if(scenery.has(n))Grove(c,n,x,y,o.seed)
@@ -154,7 +227,13 @@ function scene(o){
      light(x+38,y-36,57,'#e5924f75')
    }else if(n==='mill')light(x-4,y-33,58,'#dfa05c88')
    else if(n==='forge')light(x+4,y-12,84,'#ee8f408a')
-   else light(x+(n==='lamp'?9:0),y-(n==='lamp'?29:15),n==='fire'?84:65,'#f3a153a0')
+   else {
+     const radius=n==='fire'?92:68
+     const lx=x+(n==='lamp'?9:0), ly=y-(n==='lamp'?29:15)
+     SceneLight.stamp(c,'amber',lx,ly,radius,radius*.8)
+     c.globalAlpha*=.73
+     SceneLight.stamp(c,'amber',x+11,y+12,radius*1.15,radius*.36)
+   }
    c.restore()
  }
 }
@@ -178,6 +257,19 @@ function overland(){
 }
 const duskMotion=matchMedia('(prefers-reduced-motion: reduce)')
 let duskVignette,duskSize
+const fogTextures=new Map()
+function fogTexture(below){
+ if(!fogTextures.has(below)){
+  const texture=canvas(96,96),ctx=texture.getContext('2d')
+  const fog=ctx.createRadialGradient(48,48,0,48,48,48)
+  fog.addColorStop(0,below?'#9ba9b018':'#aebbc328')
+  fog.addColorStop(1,'#aebbc300')
+  ctx.fillStyle=fog
+  ctx.fillRect(0,0,96,96)
+  fogTextures.set(below,texture)
+ }
+ return fogTextures.get(below)
+}
 function dusk(){
  c.save();c.setTransform(2,0,0,2,0,0)
  const dim=worldW+','+worldH+','+!!G.below
@@ -196,9 +288,8 @@ function dusk(){
    const y=worldH*(.17+i*.34)+sin(i+t*.16+cy*.002)*14
    const width=worldW*(.44+i*.06),height=37+i*11
    c.save();c.translate(x,y);c.scale(width,height)
-   const fog=c.createRadialGradient(0,0,0,0,0,1)
-   fog.addColorStop(0,G.below?'#9ba9b018':'#aebbc328');fog.addColorStop(1,'#aebbc300')
-   c.fillStyle=fog;c.fillRect(-1,-1,2,2);c.restore()
+   c.drawImage(fogTexture(!!G.below),-1,-1,2,2)
+   c.restore()
  }
  if(!duskMotion.matches){
    for(let i=0;i<19;i++){
@@ -210,8 +301,9 @@ function dusk(){
  }
  c.restore()
 }
-function paint(){
- const X=Math.round(p.x),Y=Math.round(p.y)
+function paint(blend=1){
+ motionBlend=clamp(blend,0,1)
+ const {x:X,y:Y}=renderPoint(p)
  cx=X-worldW/2;cy=Y-worldH/2
  c.setTransform(2,0,0,2,-cx*2,-cy*2)
  if(G.below)Below.paint(c,cx,cy,worldW,worldH)
@@ -227,6 +319,18 @@ function paint(){
    c.fillRect(x,y,4,3);c.fillRect(x+4,y,1,1);c.fillRect(x+3,y-2,1,1)
  }
  visible=(G.below?Below.maze:vicinity(cx,cy,worldW,worldH)).filter(o=>(inView(o,175)||o.type==='keep')&&visibleObject(o))
+ if(!G.below){
+   SceneLight.ground(c,visible)
+   c.save()
+   c.globalCompositeOperation='screen'
+   c.globalAlpha=.58
+   const timeShift=duskMotion.matches?0:sin(time*.23)*18
+   const gx=Math.floor((cx-165)/410)*410,gy=Math.floor((cy-185)/350)*350
+   for(let y=gy;y<cy+worldH+185;y+=350)for(let x=gx;x<cx+worldW+165;x+=410){
+     SceneLight.stamp(c,'mist',x+timeShift,y,140,185)
+   }
+   c.restore()
+ }
  Combat.ground(c)
  const guests=[]
  if(!G.below){
@@ -238,19 +342,19 @@ function paint(){
     guest.dir=Math.atan2(p.y-guest.y,p.x-guest.x);guests.push(guest)
    }
  }
- const layers=[...visible,...guests,p,...enemies.filter(o=>inView(o)),...critters.filter(o=>!G.below&&inView(o))]
+ const layers=[...visible,...guests,p,...enemies.filter(o=>inView(o)),...critters.filter(o=>!G.below&&inView(o)),...GateCat.layers().filter(o=>inView(o,45))]
  if(buddy&&buddy.type===G.pet&&(G.pet!=='Bilbo'||bilboTravel()))layers.push(buddy)
  layers.sort((a,b)=>a.y-b.y)
  for(let o of layers)scene(o)
  dusk()
  let aim=current()
  for(let o of visible){
- if(o.person&&(o===aim||o===hover||dist(p,o)<95)&&!inRange(o))tag(o.giver||o.label,o.x,o.y+13)
+ if(o.person&&(o===aim||o===hover||dist(p,o)<(o.resident?62:95))&&!inRange(o))tag(o.giver||o.label,o.x,o.y+13)
  if((o===aim||aim&&o.hunt&&o.label===aim.label)&&(!inRange(o)||guarded(o)))mark(o)
  if(o.side&&o.stop===(G.side['trail'+o.trail]||0))tag('✦',o.x,o.y-42,'#ecb1ff',15)
  }
  for(let e of enemies)if(inView(e)&&dist(e,p)<280){
-  const boss=e.name==='Warden',x=Math.round(e.x),y=Math.round(e.y)-(boss?62:42),w=boss?86:32
+  const q=renderPoint(e),boss=e.name==='Warden',x=q.x,y=q.y-(boss?62:42),w=boss?86:32
   c.fillStyle='#211323';c.fillRect(x-w/2-1,y-1,w+2,6)
   c.fillStyle='#f75a47';c.fillRect(x-w/2,y,Math.round(w*e.hp/e.max),4)
   tag((boss||hover===e?e.name+' · ':'')+'Lv '+e.level,x,y-4,e.level>G.level?'#ffbf7c':'#fff1cc',10)
@@ -303,7 +407,11 @@ function updateAnimals(dt){
   }
   let sp=17
   if(dist(a,p)<42){a.dir=Math.atan2(a.y-p.y,a.x-p.x);sp=69;a.moving=true;a.wait=.18}
-  if(a.moving)move(a,cos(a.dir)*dt*sp,sin(a.dir)*dt*sp)
+  const x=a.x,y=a.y
+  const wasMoving=a.moving
+  if(wasMoving)move(a,cos(a.dir)*dt*sp,sin(a.dir)*dt*sp)
+  a.walking=a.x!==x||a.y!==y
+  if(wasMoving&&!a.walking){a.moving=false;a.wait=.12}
  }
  if(G.pet==='Bilbo'){followBilbo(dt);return}
  if(!G.pet){buddy=null;return}

@@ -33,26 +33,33 @@ const Grove=(()=>{
      g.quadraticCurveTo(x+b*.42,y-a*.38,x-a*.45,y-b*.45)
      g.fillStyle=col;g.fill()
    }
-   function cloud(x,y,w,h,col){
-     const s=between(.72,1.27)
+   function polygon(col, points){
      g.beginPath()
-     for(let j=0;j<43;j++){
-       let a=j*TAU/43,r=between(.78,1.07)+Math.sin(5*a+s)*.08
-       g.lineTo(x+w*r*cos(a),y+h*r*sin(a))
-     }
+     for(const [x,y] of points)g.lineTo(x,y)
      g.closePath();g.fillStyle=col;g.fill()
    }
+   function crown(x,y,w,h){
+     const s=between(0,.6),sides=9
+     return Array.from({length:sides},(_,j)=>{
+       const a=j*TAU/sides+s, r=between(.82,1.04)
+       return [x+w*r*cos(a),y+h*r*sin(a)]
+     })
+   }
+   function cloud(x,y,w,h,col){polygon(col,crown(x,y,w,h))}
    function sprig(x,y,a,b,intensity){
-     const shade=g.createLinearGradient(x-a*.45,y-b*.75,x+a*.28,y+b)
-     shade.addColorStop(0,hue(intensity+1));shade.addColorStop(.5,hue(intensity));shade.addColorStop(1,hue(intensity-2))
-     cloud(x+.5,y+1,a,b,hue(intensity-3))
-     cloud(x,y,a,b,shade)
-     for(let i=0;i<(bush?27:48);i++){
-       const t=random()*TAU,r=Math.sqrt(random()),dx=r*cos(t),dy=r*sin(t)
-       const v=intensity+between(-1.4,1.35)-dx*.72-dy*1.37
-       let X=x+dx*a,Y=y+dy*b
-       leaf(X,Y,between(1.2,3.4),dx*1.4-1.22+between(-.4,.4),hue(v))
-       if(i%3===0)leaf(X-.6,Y,between(1,2.7),dx-2.1,hue(v+.95))
+     const edge=crown(x,y,a,b)
+     polygon(hue(intensity-2),edge.map(([u,v])=>[u+.65,v+1]))
+     const ridge=[x-a*.22,y-b*.3]
+     polygon(hue(intensity),edge)
+     for(let j=0;j<edge.length;j++){
+       const next=edge[(j+1)%edge.length]
+       const dx=(edge[j][0]+next[0]-x*2)/a,dy=(edge[j][1]+next[1]-y*2)/b
+       const grade=intensity-dx*.34-dy*.55+between(-.65,.45)
+       polygon(hue(grade),[ridge,edge[j],next])
+     }
+     for(let i=0;i<(bush?7:11);i++){
+       const t=random()*TAU,r=Math.sqrt(random())*.72,dx=r*cos(t),dy=r*sin(t)
+       leaf(x+dx*a,y+dy*b,between(1,2.3),dx*1.2-1.22,hue(intensity-dy+.4))
      }
      if(willow)for(let i=0;i<6;i++){
        const u=between(-1,1),len=between(7,17)
@@ -93,12 +100,9 @@ const Grove=(()=>{
          const u=x+sign*a,v=y+b*.5-2*k,w=y-b*.73-2*k
          if(j>9&&k>2)continue
          const l=1+Number(sign<0)+j*.19+random()
-         line(hue(l-1),1.5,x,w,u,v)
-         for(let i=0;i<18;i++){
-           let t=i/18,xx=x+(u-x)*t,yy=w+(v-w)*t
-           leaf(xx,yy,between(3,8),1.55-sign*.67,hue(l+between(-1.8,.6)))
-           leaf(xx,yy-1,between(2,5),sign>0?-.25:3.38,hue(l+between(-.3,1.6)))
-         }
+         const tip=[u,v], upper=[x,w], hub=[x+sign*a*.53,y-3-k*2], low=[x-sign*1.5,y+4-2*k]
+         polygon(hue(l+.6),[upper,hub,tip,[x+sign*a*.31,y-2-2*k]])
+         polygon(hue(l-1.1),[upper,tip,[x+sign*a*.72,v-1],low])
        }
      }
    }else if(bush){
@@ -127,9 +131,15 @@ const Grove=(()=>{
  }
  return function draw(g,n,x,y,seed=0){
    const variant=(Math.abs(seed)%7)|0,k=n+variant
+   if(n==='rock'||n==='stump')return fieldRelief(g,n,x,y,seed)
+   if(n==='dead'){
+     g.save();g.translate(x,y);g.scale(1.1,1.17);flora(g,n,0,0,seed);g.restore()
+     return
+   }
    if(!paint[n])return flora(g,n,x,y,seed)
    if(!cache.has(k))cache.set(k,render(n,variant))
-   g.drawImage(cache.get(k),x-63,y-108,126,122)
+   const w=n==='bush'?1:1.1,h=n==='bush'?1:1.17
+   g.drawImage(cache.get(k),x-63*w,y-108*h,126*w,122*h)
  }
 })()
 // Build the pools of shade and narrow breaks in the canopy in world space.
@@ -146,7 +156,7 @@ function canopyLight(g,tx,ty,size,local,keep,seedAt){
    s=seedAt(o.x,o.y,9854)
    const {x,y,type}=o
    if(treeTypes.includes(type)){
-     wash(x+33,y+14,62,25,'#0c172b93',.38)
+     wash(x+37,y+15,68,27,'#0c172b93',.38)
      if(rng()>.48)wash(x+7,y+4,111,84,'#0d334b52')
    }else if(type==='keep')wash(x,y,360,124,'#141b368c')
    else if(type==='fire')wash(x,y,63,46,'#ff914c69')

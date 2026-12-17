@@ -1,0 +1,54 @@
+<main id="front">
+<canvas class="sky" id="court" aria-hidden="true"></canvas>
+<section id="welcome" aria-label="Main menu">
+<div id="brand">
+<h1 aria-label="Mystery at Hand"><span>Mystery</span><span><i>at</i> Hand</span></h1>
+<svg id="writ" aria-hidden="true" viewBox="0 0 320 48">
+<defs>
+ <linearGradient id="wire" x2="0" y2="1"><stop stop-color="#926635"/><stop offset=".5" stop-color="#ffdd99"/><stop offset="1" stop-color="#845627"/></linearGradient>
+ <radialGradient id="wax" fx=".28" fy=".25"><stop stop-color="#ce5033"/><stop offset="1" stop-color="#551510"/></radialGradient>
+ <g id="blackthorn" fill="url(#wire)">
+ <path d="M0 24Q69 23 98 20Q124 18 145 26L145 28Q125 20 99 22T0 24M37 24Q60 22 70 14L65 22M91 21Q101 21 109 13L104 21M73 23Q85 30 91 33L87 22M130 24L122 30L125 22"/>
+ <path d="M91 30Q125 37 142 23M118 12Q124 22 140 26Q129 15 118 12M4 24L15 21L20 24L15 27Z"/>
+ <path d="M37 22Q54 19 62 12Q50 12 37 22M106 31Q114 34 119 31Q114 40 106 31" fill="#b47c44"/>
+ </g>
+</defs>
+<use href="#blackthorn"/><use href="#blackthorn" transform="translate(320 0) scale(-1 1)"/>
+<path fill="url(#wax)" stroke="#48110c" stroke-width="1.6" d="M162 4Q174 4 177 13L180 24Q183 35 173 38Q168 45 158 43L147 39Q138 38 140 24Q137 14 148 11Q152 3 162 4Z"/>
+<circle cx="160" cy="24" r="15" stroke="#47100f" stroke-width="2" fill="none"/><circle cx="160" cy="23" r="14" stroke="#e3784c" fill="none"/>
+<path d="M153 33V22Q153 17 160 13Q167 17 167 22V33ZM159 17V31M153 24H167" stroke="#e89d58" stroke-width="1.6" fill="none"/><circle cx="163" cy="27" r="1.3" fill="#ffce7f"/>
+</svg>
+</div>
+<nav id="choices">
+<button id="resume">Continue</button>
+<button id="createNew">New Game</button>
+<button id="prefs">Settings</button>
+<button id="credits">Credits</button>
+</nav>
+</section>
+<section id="creator" hidden>
+<div class="buildsheet">
+<div class="ensemble"><div class="dressing">
+<canvas id="headshot" width="460" height="460"></canvas>
+<canvas id="preview" width="540" height="498"></canvas>
+<div class="turn"><button id="leftlook" aria-label="Turn left">‹</button><button id="outfit">Preview late gear</button><button id="rightlook" aria-label="Turn right">›</button></div>
+</div><section id="paths" aria-label="Choose a class"><div id="classes"></div><div id="classNote"></div></section></div>
+<form id="tailor">
+<h2>Your exile</h2>
+<label class="named">Name<input id="yourName" placeholder="Choose a name" value="Rowan" maxlength="18" autocomplete="off" required spellcheck="false"></label>
+<section id="modelPicker" class="modelPicker" aria-labelledby="modelTitle">
+<h3 id="modelTitle">Character model</h3>
+<div id="modelOptions" class="modelOptions"></div>
+<div id="modelDetail" class="modelDetail" aria-live="polite"></div>
+</section>
+<div id="editor"></div>
+<div id="formfoot"><button type="button" id="randomize">Randomize</button><button id="embark" class="gold">Begin</button></div>
+</form>
+</div>
+<button id="leave" class="corner">‹ &nbsp; Back</button>
+</section>
+<section id="prologue" hidden>
+<canvas id="film" aria-hidden="true"></canvas><div id="line" role="status"></div><div id="opening" hidden></div><button id="skip" class="corner">Skip intro</button>
+</section>
+<div id="fronttools"><button id="frontSound" aria-label="Sound"></button><button id="replay">Replay opening</button><button id="full" aria-label="Toggle fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button></div>
+</main>

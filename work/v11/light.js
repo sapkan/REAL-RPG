@@ -11,10 +11,10 @@ const Triumph=(()=>{
    if(!a[i+3])continue
    const sun=1-(a[i-off+3]||0)/255,edge=1-(a[i+4*6+3]||0)/255
    const lum=(a[i]*.3+a[i+1]*.56+a[i+2]*.14)
-   const gloss=Math.max(0,(lum-125)/130)**2*38
+   const gloss=Math.max(0,(lum-135)/120)**2*8
    for(let ch=0;ch<3;ch++){
     const base=a[i+ch]*.94+lum*.05+gloss*.63
-    a[i+ch]=base+sun*(ch===2?102:ch===1?104:113)+edge*rgb[ch]*.36
+    a[i+ch]=base+sun*(ch===2?19:ch===1?25:32)+edge*rgb[ch]*.066
    }
   }
   g.putImageData(im,0,0)
@@ -24,8 +24,8 @@ const Triumph=(()=>{
   for(let i=0;i<8;i++){const k=i%2?r*.22:r;c.lineTo(x+cos(i*TAU/8)*k,y+sin(i*TAU/8)*k*1.38)}
   c.closePath();c.fill()
  }
- function hero(){
-  const x=Math.round(p.x),y=Math.round(p.y),col=school().color
+ function hero({x,y}=p){
+  const col=school().color
   const t=reduced.matches?0:time,age=t-born
   const peak=age<1.75?sin(Math.PI*age/1.75):0
   const rank=Object.values(G.worn||{}).reduce((n,o)=>n+(o?o.rarity+1:0),0)
@@ -34,7 +34,7 @@ const Triumph=(()=>{
   c.globalCompositeOperation='screen'
   const size=34+rank*.54+peak*23+3*sin(t*2)
   const aura=c.createRadialGradient(0,-20,1,0,-20,size)
-  aura.addColorStop(0,col+'54');aura.addColorStop(.56,col+'20');aura.addColorStop(1,col+'00')
+  aura.addColorStop(0,col+'14');aura.addColorStop(.56,col+'06');aura.addColorStop(1,col+'00')
   c.fillStyle=aura;c.fillRect(-size,-20-size,size*2,size*2)
   if(peak){
    c.globalAlpha=peak
@@ -51,7 +51,7 @@ const Triumph=(()=>{
    for(let j=-2;j<=2;j++)star(j*10,-62+Math.abs(j)*4-age*6,(j?2:5)*peak)
   }
   c.restore()
-  HeroArt.draw(c,x,y,time,p.moving,Sight.facing,p.attack,G.look,G,51)
+  HeroArt.draw(c,x,y,time,p.moving,Sight.facing,p.attack,G.look,G,45)
   if(reduced.matches||age>=1.75)return
   c.save()
   for(let i=0;i<5+rank*.3;i++){

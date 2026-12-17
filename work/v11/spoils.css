@@ -1,0 +1,12 @@
+#spoils{position:absolute;bottom:23%;left:1.2%;display:grid;justify-items:start;gap:4px;pointer-events:none}
+#spoils>*{margin:0;min-height:0;border:0;border-left:2px solid currentColor;border-radius:0;box-shadow:none;background:linear-gradient(90deg,#160f12ed,#21161ee6 82%,#21161e00);color:#ffd585;display:flex;gap:8px;align-items:center;padding:4px 28px 4px 8px;font:16px Title,Georgia;text-align:left;line-height:1.15;text-shadow:0 1px 2px #000}
+#spoils small{display:block;color:#f5daaa;font:14px Georgia}
+#spoils button{pointer-events:auto;cursor:pointer}
+#spoils button:hover{background:#37261eef}
+@media(max-width:760px),(pointer:coarse){
+ #spoils{bottom:auto;top:28%;left:5px}
+ #spoils>*{font-size:13px;padding:3px 12px 3px 4px;gap:4px}
+ #spoils img{width:28px;height:28px}
+ #spoils small{font-size:12px}
+ #spoils>*:first-child:nth-last-child(3){display:none}
+}

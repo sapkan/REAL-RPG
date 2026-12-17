@@ -1,0 +1,55 @@
+// Enamel equipment. Each pattern defines the silhouette, facing, deep cuts,
+// engraved trim, reflected light and clasp position in a 40-unit square.
+function armourIcon(item={}){
+ const {slot='chest',material,color,rarity=0,level=1}=item
+ const m=['cloth','leather','plate'].indexOf(material),empty=m<0
+ const tone=/^#[0-9a-f]{6}$/i.test(color)?color:['#688ab9','#ac5636','#6897ae'][m]||'#85796b'
+ const rank=Math.min(3,Math.max(0,rarity|0)),tier=Math.min(3,Math.floor(Math.max(0,level-1)/5))
+ const key=[slot,m,tone,rank,tier].join('/')
+ const cache=armourIcon.urls||(armourIcon.urls=new Map())
+ if(cache.has(key))return cache.get(key)
+ const forms={
+ head:[
+ ['M4 31Q8 25 8 16Q8 6 22 3L32 4L29 9Q34 14 32 23L37 31L21 37Z','M5 30L13 25L20 30L30 24L36 31L21 37Z','M12 24Q11 15 21 10Q30 15 28 23L21 29Z','M9 29L20 34L32 29M13 21Q14 15 21 12Q26 15 27 19','M10 17Q10 8 23 6M9 22L9 24',21,31],
+ ['M6 29L7 15Q8 5 20 4Q33 5 34 17L32 31L26 35L23 27L16 26L13 35Z','M6 14L33 13L34 18L21 21L7 19Z','M13 20L28 19L24 29H15Z','M19 5L18 14M24 6L23 13M9 22L11 29M30 21L28 29','M10 12Q12 8 16 8M8 16L14 16',21,17],
+ ['M6 29V15Q7 6 17 5L21 2L25 5Q33 7 34 16V28L24 36L20 38L9 32Z','M6 15L20 11L34 15V18L20 16L6 18ZM18 17H22L20 37Z','M8 18L18 20V24L9 21ZM22 20L32 18L31 21L22 24ZM11 25L13 26V30L11 29ZM15 26L17 27V33L15 32ZM25 26L28 25V29L25 31Z','M20 5V11M9 30L20 36L31 28','M10 12Q12 8 16 8M24 7L28 9',20,14]
+ ],
+ chest:[
+ ['M4 12L13 6L15 3Q20 7 25 3L27 6L36 12L32 21L28 19L31 35L21 38L9 35L12 19L8 21Z','M12 6L20 12L28 6L22 17V36H18V17ZM10 25H30V29H10Z','M14 6L20 12L26 6Q20 8 14 6M9 19L12 13V20ZM31 19L28 13V20Z','M5 15L10 18M35 15L30 18M12 33L20 36L28 33','M8 12L12 9M15 18L14 23',20,14],
+ ['M4 15L6 8L14 4L20 10L26 4L34 8L36 15L29 18L27 26L30 34L20 37L10 34L13 26L11 18Z','M5 9L14 4L11 17L4 15ZM26 4L34 8L36 15L29 17ZM12 26H28L29 30H11Z','M18 11H22V26H18ZM10 18L15 25H12ZM29 18L25 25H28Z','M16 13L24 18M24 13L16 18M16 19L24 24M24 19L16 24M7 12L10 13M30 13L33 12','M7 9L12 6M13 31L17 32',20,28],
+ ['M2 15L4 8L12 4L17 6H23L28 4L36 8L38 15L31 18L28 28L31 33L20 38L9 33L12 28L9 18Z','M2 15L4 8L12 4L9 18ZM28 4L36 8L38 15L31 18ZM11 26L20 30L29 26L30 32L20 36L10 32Z','M12 5L20 11L28 5ZM10 18L20 23L30 18L20 27Z','M4 12L10 9M30 9L36 12M20 11V22M12 30L20 34L28 30','M13 12L12 16L17 19M24 18L27 16',20,23]
+ ],
+ hands:[
+ ['M12 36L12 29L5 20Q3 13 8 15L13 19L12 9Q14 2 21 3Q29 3 31 10L32 21L28 29L29 36Z','M10 28L30 27V36H11Z','M11 20L17 22L13 24ZM16 28L24 22L22 28Z','M14 32H27M20 10V19M16 14H24','M15 11Q15 6 21 6',20,14],
+ ['M10 36L12 28L4 18L5 13L9 14L13 19L11 7L14 5L18 14L17 4L21 3L24 13V5L28 6L29 15L31 10L34 12L32 22L27 29L29 36Z','M10 27L29 25L30 34L10 37Z','M14 18L17 22L14 24ZM19 17L27 16L26 22L20 24Z','M12 31L27 29M13 34L27 32M21 21L24 18','M7 16L10 19M15 9L16 13',21,30],
+ ['M8 36L11 28L4 19L6 12L12 16L11 7L16 5L18 8L19 3L24 4L25 7L29 6L31 11L35 10L34 21L28 29L31 36Z','M9 27L21 30L30 26L31 36H8ZM12 14L33 12L31 18L14 20Z','M16 6L20 14H18ZM24 5L26 13H24ZM30 9V13L28 14ZM12 20L22 24L31 20L22 28Z','M11 32L21 34L28 32M6 16L11 20','M14 9L15 12M21 6L22 10M15 16L25 15',22,23]
+ ],
+ legs:[
+ ['M8 4H32L31 10Q37 17 31 26V36H23L20 18L17 36H9V26Q3 17 9 10Z','M8 4H32V10H8ZM8 31H17V36H8ZM23 31H32V36H23Z','M19 10H22L30 19L22 14L20 19L17 14L11 20Z','M10 24L17 26M30 24L23 26','M11 13Q8 18 10 21',20,7],
+ ['M9 4H31L34 17L30 36H22L20 18L18 36H10L6 17Z','M8 5H32V10H8ZM8 22L17 21L18 27L9 28ZM23 21L32 22L31 28L22 27Z','M20 13L12 12L19 19L21 19L28 12Z','M11 16L14 18M29 16L26 18M12 30V33M28 30V33','M11 6H16M10 13V19',20,7],
+ ['M8 4H32L36 18L32 20L30 36H22L20 20L18 36H10L8 20L4 18Z','M8 4H32V9L20 13L8 9ZM8 22L13 19L18 22L13 28ZM22 22L27 19L32 22L27 28Z','M19 12V18L8 20ZM21 12V18L32 20Z','M7 14L15 12M25 12L33 14M13 28V34M27 28V34','M10 6H16M10 10L8 16',20,8]
+ ],
+ feet:[
+ ['M11 4H29L25 21L30 26Q37 26 38 32Q30 38 18 34L6 35L5 28L12 21Z','M10 4H30L28 11H10ZM6 29Q19 33 37 30V34Q26 38 6 34Z','M12 14L23 18L13 18ZM11 22L24 23L11 26Z','M8 31Q18 35 32 33','M14 12L15 16M11 26L15 24',20,8],
+ ['M6 5L29 3L24 13L21 21L27 26Q36 25 37 32L33 36H18L13 33L12 36H5V27L11 20Z','M6 5L29 3L26 10L9 13ZM9 19L23 17L24 22L8 24Z','M5 30L14 29L21 33L36 31L33 36H18L13 33V36H5Z','M12 13L20 17M21 12L14 18M18 23L25 28','M10 7L21 6M26 28Q31 27 33 29',15,21],
+ ['M6 5L17 2L29 6L23 19L24 23L35 27L38 34L19 37L13 34L5 36V26L10 21Z','M6 5L17 2L29 6L24 12L17 15L9 12ZM7 23L22 18L25 24L7 29ZM28 25L35 27L38 34L30 35Z','M6 31L14 30L20 34L37 32V35L19 37L13 34L5 36Z','M17 13L17 19M19 26L22 31M24 25L27 31','M10 7L15 5M12 15L13 19',17,9]
+ ]}
+ let [outline,panels,cuts,trim,glint,x,y]=(forms[slot]||forms.chest)[empty?2:m]
+ const line=(d,fill,stroke='none',w=1)=>'<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>'
+ const ink='#161322',brass='#dda852',accent=['#ebce86','#75f2bd','#81c3ff','#e6a3ff'][rank]
+ function gradient(id,colors){return '<linearGradient id="'+id+'" x2=".35" y2="1">'+colors.map((v,i)=>'<stop offset="'+i/(colors.length-1)+'" stop-color="'+v+'"/>').join('')+'</linearGradient>'}
+ let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" stroke-linejoin="round" stroke-linecap="round">'
+ if(empty)svg+='<g opacity=".6">'+line(outline,'#2a242a','#b29472',1.6)+line(panels,'none','#b29472',1.1)+line(trim,'none','#8e775d')+'</g>'
+ else{
+  const base=[['#fff1cf',tone,'#332444'],['#ffdaa0','#bc6935','#773723','#3c2225'],['#fdf5dc','#8194a8','#cfdeea','#68768e','#313143']][m]
+  svg+='<defs>'+gradient('g',base)+gradient('f',['#fff3bd',tone,tone,'#311a35'])+'</defs>'
+  svg+=line(outline,'url(#g)',ink,3.3)+line(outline,'none',brass,1.1)
+  svg+=line(panels,'url(#f)',ink,1.6)+line(panels,'none','#ffcf72',.65)+line(cuts,ink)
+  svg+='<g transform="translate(.4 .65)">'+line(trim,'none','#382133',2.2)+'</g>'+line(trim,'none','#f9cf79',1.2)+line(glint,'none','#fffae6',1.55)
+  svg+='<g transform="translate('+x+' '+y+')">'+line('M0 -4L3.6 0L0 4L-3.6 0Z',accent,ink,1.2)+line('M0 -2L1 0L0 1L-1 0Z','#fffde6')+'</g>'
+  if(rank)svg+=line('M34 2L35 6L39 7L35 8L34 12L33 8L29 7L33 6Z',accent,ink,.85)
+  for(let i=0;i<tier;i++)svg+='<circle cx="3.5" cy="'+(36-i*4)+'" r="1.65" fill="'+accent+'" stroke="'+ink+'" stroke-width=".75"/>'
+ }
+ const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg+'</svg>')
+ cache.set(key,url);return url
+}

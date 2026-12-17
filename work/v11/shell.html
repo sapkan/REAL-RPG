@@ -1,0 +1,95 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Mystery at Hand</title><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0yNCAtMjQgNDggNDgiPjxjaXJjbGUgcj0iMjMiIGZpbGw9IiM3MTFiMTIiLz48Y2lyY2xlIHI9IjE5IiBzdHJva2U9IiNkZjc4M2QiIGZpbGw9IiM5OTI3MTUiIHN0cm9rZS13aWR0aD0iMiIvPjxwYXRoIGQ9Ik0tMTAgMTJWLTJRLTEwIC04IDAgLTE0UTEwIC04IDEwIC0yVjEyWk0wIC0xMlYxMU0tMTAgMEgxMCIgc3Ryb2tlPSIjZjdjYzg0IiBmaWxsPSJub25lIiBzdHJva2Utd2lkdGg9IjIuNSIvPjxjaXJjbGUgY3g9IjUiIGN5PSI1IiByPSIyIiBmaWxsPSIjZmZlOGFjIi8+PC9zdmc+"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no"><style>
+@font-face{font-family:Title;src:url(data:font/ttf;base64,@title)}
+@font-face{font-family:Body;src:url(data:font/ttf;base64,@body)}
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+:root{--gold:#ffdb87;--edge:#dfa75e;--ink:#1e1420;--paper:#fff0c8;--u:clamp(12px,min(1.28vw,2.05vh),22px)}
+body{margin:0;overflow:hidden;background:#161c23;color:var(--paper);font:var(--u) Body,Georgia,serif;touch-action:none}
+canvas,.ico{image-rendering:pixelated}#world{position:absolute;inset:0;width:100vw;height:100dvh;cursor:crosshair}
+button{background:none;border:none;padding:0;font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid #fff8ce;outline-offset:4px}
+#hud{position:absolute;inset:0;pointer-events:none;filter:drop-shadow(0 2px 1px #20132380)}
+#hud button{pointer-events:auto}
+#stats{position:absolute;left:1.6em;top:1.6em;display:flex;align-items:center}
+#portrait,#audio,#settings,#miniFrame{border:2px solid #f2ca80;border-radius:50%;box-shadow:0 0 0 3px #482932,0 0 0 5px #201527,inset 0 0 0 2px #956237;background:#223144;position:relative}
+#portrait{width:4.9em;height:4.9em;z-index:1;background:radial-gradient(#64776b,#242333)}
+#portrait canvas{width:100%;height:100%;border-radius:50%}
+#lvl{position:absolute;right:-.45em;bottom:-.28em;color:#ffdb81;background:#322134;border:2px solid #dfa458;box-shadow:0 0 0 2px #251423;border-radius:50%;width:1.63em;height:1.63em;font:1.16em/1.35 Title}
+#strips{width:13em;margin-left:-.85em;display:grid;gap:.22em;color:#fff5d6;background:linear-gradient(90deg,#211624f5 48%,#21162400);padding:0 1em .38em 0}
+#name{font:1.35em Title;text-align:left;padding-left:1.1em;line-height:1.25;text-shadow:1px 1px #22142a}
+.strip{margin-right:.12em;height:1.02em;position:relative;background:#1e1922;border:2px solid #3c2230;outline:1px solid #e3ac61;transform:skew(-14deg);overflow:hidden}
+.strip div{height:100%;background:linear-gradient(#ff8b68 8%,#f34c45 21%,#cd2532 66%,#8d1524 90%);transition:width .15s}
+.strip:nth-child(3){height:.69em;margin-right:1.3em}
+#stamina{background:linear-gradient(#b3ffe7,#31ccb7 35%,#168c90 83%)}
+#experience{height:3px;background:#f6bf5c;max-width:90%}
+#quest{position:absolute;top:8em;left:1.35em;text-align:left;display:flex;align-items:flex-start;gap:.7em;text-shadow:0 2px 2px #18121c,0 0 3px #111;padding:.63em 2.1em .72em .9em;background:linear-gradient(95deg,#191623ed 4%,#1c1924cb 66%,#1c172000);border-left:2px solid #f1b851;max-width:21em}
+#quest em{display:block;font:1.24em Title;color:var(--gold);margin-bottom:.08em}
+#quest strong{font:1.32em Title;color:#ffcf46}
+#north{position:absolute;top:1.7em;right:1.75em;display:flex;align-items:flex-start;gap:1.2em}
+#miniFrame{width:8.6em;height:8.6em;display:block;background:#653f2b}
+#mini{border-radius:50%;width:100%;height:100%}
+#miniFrame:before{content:'N';position:absolute;left:50%;top:-.91em;transform:translateX(-50%);font:1.09em Title;color:#ffecae;text-shadow:0 1px 2px #000;background:#3e2431;border:1px solid #dda858;padding:.1em .32em;border-radius:50%}
+#area{font:1.15em Title;text-align:center;position:absolute;top:94%;left:50%;transform:translateX(-50%);background:#211624ed;color:#ffeaaf;width:max-content;padding:.15em .8em;border:1px solid #ce9657;border-radius:.12em}
+#audio,#settings{width:2.32em;height:2.32em;display:grid;place-items:center;box-shadow:0 0 0 2px #1a101d,inset 0 0 0 2px #643f32;background:#291e2c}
+#settings{margin-bottom:.85em}
+#north img{width:1.45em}
+#bar,#menu,#controls{position:absolute;bottom:1.75em;display:flex;align-items:center;gap:.55em}
+#bar{left:50%;transform:translateX(-50%);background:#211624;padding:.37em .6em;border:2px solid #dda355;box-shadow:0 0 0 3px #211725,inset 0 0 0 2px #684331;border-radius:.4em;gap:.4em}
+#bar:before,#bar:after{content:'';width:.6em;height:.6em;position:absolute;transform:rotate(45deg);left:-.47em;background:#ffdf8c;border:2px solid #67392b;box-shadow:0 0 0 2px #201423}
+#bar:after{left:auto;right:-.47em}
+.slot{position:relative;width:3.36em;height:3.36em;background:linear-gradient(#433249,#1d1e33);border:2px solid #b07a49;box-shadow:inset 0 0 0 2px #241627,0 0 0 2px #201427;border-radius:.24em;display:grid;place-items:center}
+.slot:hover,#audio:hover,#settings:hover,#miniFrame:hover,#portrait:hover{border-color:#fff2b4;filter:brightness(1.18)}
+.slot img{width:2.45em}
+.slot kbd{background:#251a24;border:1px solid #d69c59;position:absolute;bottom:-1.05em;left:50%;transform:translateX(-50%);color:#ffe7b8;font:bold .79em Georgia;padding:.12em .38em;border-radius:.22em}
+.slot b{position:absolute;bottom:.09em;right:.2em;text-shadow:1px 2px #221326,0 0 3px #160f18;font:bold 1em Georgia}
+.slot i{position:absolute;background:#171526bb;bottom:0;left:0;width:100%}
+#menu{right:1.8em;gap:.7em;bottom:2.05em}
+#controls{left:1.55em;background:#161323b8;border-radius:3px;padding:.5em .8em;font-size:1em;gap:1em}
+#controls b{color:#ffda8a;font:.86em Title;letter-spacing:.04em}
+#toast{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);background:#211625ef;border-block:1px solid #e6b766;padding:.53em 1.4em;font:1.2em Title;text-align:center;pointer-events:none}
+#toast:empty,#quest:empty{display:none}
+#loading{position:absolute;inset:0;background:radial-gradient(#302332,#161021);display:grid;place-content:center;text-align:center;font:1.2em Title;color:#e3bc7b;letter-spacing:.06em}
+#loading strong{font-size:2em;color:#ffe2ab}
+dialog{color:#fff0d7;font:clamp(17px,1.36vw,23px)/1.38 Body,serif;touch-action:pan-y;max-width:93vw;width:29em;max-height:88dvh;padding:1.45em 1.6em;background:radial-gradient(ellipse at top,#41313a,#231e29 65%);border:2px solid var(--edge);box-shadow:0 0 0 4px #170f1e,inset 0 0 0 4px #2a1927,inset 0 0 0 5px #976038,0 15px 50px #10091e88;border-radius:5px;scrollbar-color:#936045 #211827}
+dialog::backdrop{background:#16112891}
+dialog h2{margin:0 .8em .42em 0;color:#ffd588;font:1.65em Title}
+dialog .copy{margin-bottom:.75em;overflow:auto}
+dialog .ico{width:1.38em;vertical-align:middle}
+dialog small{color:#e9caac;font-size:.87em}
+dialog b{color:#ffdc90}
+dialog button{width:100%;background:#392936;display:block;border:1px solid #926849;color:#ffe7b7;padding:.48em .7em;margin-top:.44em;text-align:left;border-radius:3px}
+dialog button:hover{background:#553841;border-color:#efbd6b}
+dialog .back{text-align:center;background:none;border:0;color:#e7bc80}
+dialog .close{position:absolute;top:.1em;right:.7em;color:#ffd891;width:1.5em;text-align:center;padding:0;font-size:1.18em}
+.speech{margin:auto auto 4vh;width:37em;max-height:57dvh;padding:1em 1.6em}
+.speech::backdrop{background:linear-gradient(transparent 40%,#160e1d9c)}
+.speech h2{font-size:1.32em;margin-bottom:.18em}
+.speech button:not(.close){font-family:Title}
+#speaker{float:left;width:4.7em;margin:-.2em .6em 0 0}
+.atlas{width:min(96vw,105dvh);max-height:96dvh;padding:.8em;text-align:center}
+.atlas h2{font-size:1.22em;margin:0}
+.atlas .copy{margin:0}
+#mapSheet{width:100%;cursor:crosshair;display:block;image-rendering:auto;margin:.35em auto}
+#stick{display:none;pointer-events:auto;position:absolute;bottom:3em;left:2.4em;border:2px solid #ffedb994;background:#23142755;width:8em;height:8em;border-radius:50%}
+#stick span{display:block;border-radius:50%;width:40%;height:40%;margin:30%;background:#ffe3a5ab;box-shadow:0 1px 4px #211}
+@media(max-width:900px),(max-height:540px){#controls{display:none}#hud{font-size:11px}#quest{top:7.5em}#bar{bottom:1.55em}}
+@media(pointer:coarse){#stick{display:block}#controls{display:none}#bar{left:auto;transform:none;right:1.7em}#menu{bottom:7.7em;right:2em}#menu .slot{width:2.9em;height:2.9em}}
+@media(max-width:530px){#strips{width:9em}#stats{left:1em}#miniFrame{height:7em;width:7em}#north{right:1.1em}#quest{font-size:1.15em;max-width:17em}#stick{bottom:3em;left:1em}#bar{right:1.1em}#controls{display:none}.speech{max-height:55dvh}#toast{width:85%}}
+@media(max-height:490px){.speech{max-height:78dvh;font-size:16px}#hud{font-size:10px}#quest{font-size:10px}}
+#lock{display:flex;margin:1em auto;justify-content:center;gap:.3em;align-items:center}
+#lock:before,#lock:after{content:'◆';color:var(--gold)}
+#lock .roller{width:3.1em;margin:0;padding:0;background:linear-gradient(#271a29,#785336,#271a29);border:2px solid #976545;text-align:center}
+.roller span{display:block;height:1.9em;line-height:1.85;color:#8f7968}
+.roller span:nth-child(2){outline:1px solid #bf8a4c}
+.roller .on{color:#ffed9c;background:#c3814288}
+.roller:hover{filter:brightness(1.3)}
+@media(pointer:coarse){.slot kbd{display:none}.slot{width:3.6em;height:3.6em}#hud #bar{bottom:2em}}
+</style></head><body>
+<canvas id="world" aria-label="The valley of Thornwall"></canvas>
+<div id="hud">
+<div id="stats"><button id="portrait" title="Rowan • Backpack"><canvas id="face" width="244" height="244"></canvas><span id="lvl">1</span></button><div id="strips"><div id="name">Rowan</div><div class="strip"><div id="health"></div></div><div class="strip"><div id="stamina"></div></div><div id="experience"></div></div></div>
+<button id="quest" title="Quest log · L"></button>
+<div id="north"><div><button id="settings" aria-label="Settings" title="Settings (Esc)"></button><button id="audio" aria-label="Sound"></button></div><button id="miniFrame" aria-label="World map" title="Map (M)"><canvas id="mini" width="108" height="108"></canvas><span id="area"></span></button></div>
+<div id="bar"></div><div id="menu"></div><button id="talentNotice" onclick="roadTalents()" hidden></button><button id="controls"><span><b>WASD</b>　Move</span><span><b>SHIFT</b>　Sprint</span><span><b>F</b>　Interact</span></button>
+<div id="stick"><span></span></div><button id="learned" onclick="spellBook()"></button><div id="spoils" role="status"></div><div id="toast" role="status"></div></div>
+<dialog id="box" tabindex="-1"></dialog><div id="loading"><strong>Mystery at Hand</strong>Entering Thornwall…</div>
+<script>@code</script></body></html>

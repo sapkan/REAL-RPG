@@ -1,4 +1,4 @@
-// Rowan. Ink and wash figure. All poses share the same set of costume pieces.
+// Rowan. Faceted silhouette with shared costume pieces for every pose.
 var HeroArt=(()=>{
  const W=144,H=104,O=72,F=88,cache=new Map()
  const round=Math.round,clamp=(a,b,x)=>Math.min(b,Math.max(a,x))
@@ -11,7 +11,7 @@ var HeroArt=(()=>{
  function ramp(c,s='#1a122a',l='#ffefbb'){
    return [mix(c,s,.82),mix(c,s,.55),mix(c,s,.25),c,mix(c,l,.30),mix(c,l,.62)]
  }
- const ink='#130f20',shade='#21182c',snow='#fffde4'
+ const ink='#1a161d',snow='#fffde4'
  const metal=['#1a1c23','#33373a','#505657','#6d7476','#a1aaa9','#d5d5bd']
  const leather=['#21171c','#3a2420','#593726','#77482e','#a66f44','#c59764']
  const red=['#311721','#5e2023','#862c28','#a63b2d','#cf5a3e','#de8755']
@@ -22,14 +22,42 @@ var HeroArt=(()=>{
   frost:['#281959','#3745a0','#297ccc','#2fe4ff','#a6fcff','#ffffff'],
   ember:['#460f2d','#881033','#d71f29','#ff621a','#ffce38','#fffebc']
  }
- function sprite(hair,skin,cloak,style,soft,weapon,level,charm,lining,temper,side,back,walk,bob,wind,strike,blink,job,bust=false,worn={}){
+ // Models specify the bone structure from temple to chin, separate from colour
+ // and haircut. Profile projection controls the shape seen from the side.
+ const models=[
+  {name:'Wayfarer',description:'A strong chin and a weathered, straight nose.',bones:[9,10.1,8.4,4.5,13.8],eyes:[4.7,2.5,-1.8,.1,1.0],nose:[1.5,4.6,2.8,.3],mouth:[3.2,0],detail:'stubble',frame:[1,1]},
+  {name:'Scribe',description:'A narrow jaw, straight nose and wide-set eyes.',bones:[8.7,9.4,6.1,2.9,13.5],eyes:[4.8,2.2,-2.3,-.2,.66],nose:[1,4.1,2,.0],mouth:[2.6,-.1],detail:'clean',frame:[.92,1.025]},
+  {name:'Ironhand',description:'A square jaw, blunt nose and closely trimmed beard.',bones:[9.9,10.8,10.2,6.2,14.8],eyes:[4.8,2.45,-1.1,.21,1.32],nose:[2.25,4.2,2.7,.35],mouth:[3.5,.16],detail:'beard',frame:[1.105,.975]},
+  {name:'Marsh Runner',description:'High cheekbones, freckles and a fine chin.',bones:[8.6,11.3,7.4,2.4,14.6],eyes:[4.5,2.7,-2,-.27,.85],nose:[1.2,4.8,2.4,-.45],mouth:[3.05,-.2],detail:'freckles',frame:[.95,1.045]},
+  {name:'Hearthkeeper',description:'Full cheeks, a round chin and a broad smile.',bones:[10.0,10.8,9.7,5.8,12.65],eyes:[4.8,2.4,-1.2,-.04,.77],nose:[1.8,3.55,2.01,-.5],mouth:[3.6,-.32],detail:'smile',frame:[1.075,.94]},
+  {name:'Old Scout',description:'An aquiline nose, worn cheeks and a short goatee.',bones:[8.2,10.3,7.3,3.25,15.2],eyes:[4.6,2.6,-2.15,.3,1.12],nose:[1.35,5.95,3.8,.95],mouth:[2.75,.3],detail:'age',frame:[.935,.99]},
+  {name:'Stone Guard',description:'A broad skull and a broken nose with an old scar.',bones:[10.7,11.25,9.6,5.65,13.7],eyes:[5.1,2.28,-1.3,.08,1.27],nose:[2.3,4.65,3.4,1.15],mouth:[3.12,.22],detail:'scar',frame:[1.11,1.03]},
+  {name:'Far Rider',description:'A long jaw, deep-set eyes and a swept moustache.',bones:[9.2,10.0,8.4,3.9,15.35],eyes:[4.3,2.35,-1.95,.17,1.12],nose:[1.25,5.45,3.4,.17],mouth:[2.9,-.1],detail:'moustache',frame:[.99,1.065]},
+  {name:'Alchemist',description:'A short oval face with hooded eyes and a small nose.',bones:[8.7,10.25,7.5,4.25,12.1],eyes:[4.45,2.5,-.9,.22,.62],nose:[.95,3.6,1.6,-.35],mouth:[2.65,.08],detail:'hooded',frame:[.945,.94]},
+  {name:'River Hunter',description:'A wide nose bridge and a pronounced, angular chin.',bones:[9.6,11.15,7.55,5.2,14.15],eyes:[4.85,2.6,-2.15,-.1,.97],nose:[2.15,4.8,2.85,.0],mouth:[3.8,-.03],detail:'cheeks',frame:[1.045,1.01]}
+ ]
+ function modelFor(look){
+  const index=Number(look?.model)
+  return look?.model!=null&&Number.isInteger(index)&&index>=0&&index<models.length?index:Number(look?.face)===1?1:0
+ }
+ const headFrames=[[1,1],[.89,1.04],[1.13,1.03],[.97,1.06],[1.13,.93],[.92,1.08],[1.11,.98],[.95,1.1],[.98,.90],[1.06,1.005]]
+ function sprite(hair,skin,cloak,style,model,weapon,level,charm,lining,temper,side,back,walk,bob,wind,strike,blink,job,bust=false,worn={}){
   const scale=bust?15:3, layer=document.createElement('canvas')
   layer.width=(bust?29:W)*scale;layer.height=(bust?29:H)*scale
   const cc=layer.getContext('2d')
   cc.setTransform(scale*.88,0,0,scale,(bust?14.5:O)*scale,(bust?83:F)*scale)
   cc.lineJoin='round';cc.lineCap='round'
-  const C=ramp(cloak,'#0f1229','#d8ffd0'),B=ramp(hair,'#201123','#ffe4a0'),S=ramp(skin,'#41162c','#fff2bc')
+  const C=ramp(cloak,'#101b24','#d8d8bd'),B=ramp(hair,'#201921','#ddd2af'),S=ramp(skin,'#542f34','#f6e3c5')
   const D=leather,M=metal,R=red,G=gold,J=gems[weapon]||gems.steel,T=level>=6?G:level>=3||job==='warrior'?M:D
+  const robes=job==='mage'||job==='necromancer'
+  const burial=job==='necromancer'
+  const cloth=burial?['#17181d','#21232a','#2e3037','#43434a','#646167']:
+    job==='mage'?['#3a1823','#54202b','#742c36','#904047','#ab5859']:
+    job==='bard'?ramp(mix(cloak,'#a59270',.69),'#241d24','#e0cca5'):
+    ['#281c1c','#352625','#50372d','#704d38','#907257']
+  const bone=['#7a746f','#88827b','#aaa397','#cec7b8','#e3daca']
+  const binding=['#30213c','#453253','#634572','#84658b']
+  const travellingCloak=!!(lining||worn.chest?.rarity>=2)
   let X=0,Y=0
   function at(x=0,y=0){X=x;Y=y}
   function r(k,x,y,w=1,h=1){
@@ -129,18 +157,11 @@ var HeroArt=(()=>{
    at()
    let knee=x+round((side ? .75 : .45)*lift),ky=y-17+round(lift*.45)
    p(ink,sign*4-5,-35+bob,sign*4+5,-35+bob,knee+5,ky,x+4,y-4,x-4,y-4,knee-5,ky)
-   p(M[1],sign*4-4,-33+bob,sign*4+4,-33+bob,knee+4,ky,knee-4,ky)
-   p(M[2],sign*4-2,-32+bob,sign*4+2,-32+bob,knee,ky-5,knee-3,ky-2)
-   l(M[0],knee-3,ky-6,knee+3,ky-4)
-   if(sign>0){l(D[2],knee-4,ky-9,knee+3,ky-8,2);r(G[3],knee+1,ky-8,2)}
-   p(D[1],knee-4,ky,knee+4,ky,x+3,y-4,x-3,y-4)
-   l(D[3],knee-3,ky,x-3,y-6,2)
-   l(D[2],knee,ky,x,y-7,2)
-   at(knee,ky)
-   p(ink,-5,-2,1,-4,5,-3,4,2,0,5,-4,3)
-   p(T[2],-4,-2,1,-3,4,-2,3,1,0,4,-3,2)
-   p(T[3],-4,-2,0,-3,0,3,-3,1)
-   l(T[4],-4,-2,0,-3);r(T[5],-2,-2,2)
+   const hose=job==='warrior'?cloth:['#202127','#303139','#3d3e43','#545050']
+   p(hose[1],sign*4-4,-33+bob,sign*4+4,-33+bob,knee+4,ky,x+3,y-4,x-3,y-4,knee-4,ky)
+   p(hose[3],sign*4-3,-32+bob,sign*4,-29+bob,knee-1,ky+1,knee-3,ky-2)
+   p(hose[2],knee-3,ky-2,knee+1,ky,x,y-7,x-3,y-5)
+   l(hose[2],knee-3,ky-7,knee+2,ky-4,.72)
    if(worn.legs){
     const {tone:q,trim:t,plate,hide}=dye(worn.legs)
     at()
@@ -166,7 +187,7 @@ var HeroArt=(()=>{
    p(D[2],-3,-5,2,-5,far-1,-3,far-1,-2,near+1,-2,near+1,-3)
    l(D[4],near+1,-3,near+3,-4,.8);r(D[3],near+3,-4,2)
    l(D[0],-3,-6,3,-7,2);l(D[3],-3,-6,3,-7)
-   r(G[3],sign*2,-7,2,2)
+   l(D[3],-2,-7,2,-6,.72)
    if(worn.feet){
     const {tone:q,trim:t,plate,hide}=dye(worn.feet)
     const shin=knee-x
@@ -186,24 +207,22 @@ var HeroArt=(()=>{
    if(charm==='hare'){p(M[4],-3,-8,-8,-14,-4,-12,-4,-14,0,-9);r(snow,-5,-12)}
   }
   function raiment(){
+   if(!robes)return
    at(0,bob)
-   const magus=job==='mage',veil=job==='necromancer',song=job==='bard'
-   const silk=veil?ramp('#5c397b'):C
-   const trim=veil?M:G
-   if(magus||veil){
-    const w=wind-walk*.7
-    p(silk[0],-9,-40,8,-40,14+w,-10,8+w,-13,6+w,-8,2,-15,-1,-24,-4,-10,-10+w,-14,-16+w,-7)
-    p(silk[2],-8,-36,0,-36,-5,-13,-10+w,-17,-15+w,-10)
-    p(silk[3],-7,-32,-3,-34,-10+w,-17,-13+w,-14)
-    p(silk[1],3,-35,8,-35,13+w,-12,7+w,-15,6+w,-11)
-    l(trim[3],-3,-31,-6,-14,.9);l(trim[4],-6,-14,-10+w,-18,.8)
-    l(trim[2],4,-31,7+w,-13,.9)
-    stud(-8+w*.5,-22,2,trim)
-   }
-   if(song){
-    p(R[1],-8,-35,9,-34,-7,-24,-14-wind,-14,-12,-24)
-    p(R[3],-10,-34,7,-34,-8,-28,-13-wind,-19)
-    l(G[3],-11,-24,-6,-29)
+   const drift=wind*.62-walk*.3
+   // The longer cut shows boots beneath the ragged hem in every orientation.
+   p(ink,-10,-49,11,-48,10,-35,15+drift,-11,12+drift,-7,8+drift,-9,4+drift,-6,0+drift,-10,-6+drift,-5,-9+drift,-9,-16+drift,-8,-12,-29)
+   p(cloth[2],-9,-48,9,-47,9,-34,14+drift,-11,11+drift,-9,8+drift,-11,4+drift,-8,0+drift,-12,-6+drift,-7,-9+drift,-10,-15+drift,-9,-11,-29)
+   p(cloth[3],-8,-45,-2,-44,-3,-30,-7+drift,-12,-13+drift,-9,-10,-33)
+   p(cloth[1],4,-45,8,-42,9,-34,13+drift,-12,8+drift,-13,4+drift,-9,2,-25)
+   p(cloth[0],-2,-42,1,-42,-1,-29,1+drift,-13,-4+drift,-10,-3,-27)
+   l(cloth[4],-8,-26,-10+drift,-14,.8)
+   l(cloth[1],-12+drift,-9,-9+drift,-11,.85)
+   if(burial){
+    p(bone[2],-1,-47,5,-46,3,-32,4+drift,-12,2+drift,-13,0+drift,-10,-1,-26)
+    p(bone[3],.5,-44,2.5,-43,1.25,-30,2.3+drift,-15,.4+drift,-14)
+    p(binding[2],-8,-37,8,-35,9,-33,-8,-34)
+    p(binding[1],7,-36,10,-34,10+drift,-17,7+drift,-19,5+drift,-17)
    }
   }
   function regalia(){
@@ -231,20 +250,32 @@ var HeroArt=(()=>{
   }
   function torso(){
    at(lean,bob)
-   p(ink,-11,-55,-5,-59,7,-58,12,-53,8,-40,9-lean,-34,12-lean,-25,4-lean,-28,-3-lean,-27,-13-lean,-25,-9-lean,-36)
-   p(C[1],-10,-52,10,-52,7,-40,10-lean,-27,5-lean,-29,3-lean,-27,-11-lean,-28,-7-lean,-37)
-   p(C[3],-7,-50,-2,-50,-4-lean,-27,-9-lean,-29)
-   p(C[2],3,-51,8,-44,8-lean,-28,3-lean,-32)
-   p(M[0],-10,-55,10,-55,7,-41,5-lean,-35,-6-lean,-35,-9,-43)
-   p(M[1],-9,-54,9,-54,6,-43,1,-40,-7,-42)
-   p(M[2],-8,-52,1,-52,0,-44,-6,-45)
-   p(M[3],-8,-52,-3,-50,-6,-49,-7,-45)
-   for(let j=0;j<3;j++){
-    let a=1-Math.round(j*lean/3)
-    l(M[2],a-7,-45+j*3,a,-43+j*3)
-    l(M[1],a,-43+j*3,a+5,-45+j*3)
+   p(ink,-12,-53,-8,-59,8,-58,12,-52,8,-40,10-lean,-33,-11-lean,-33,-9,-42)
+   p(cloth[1],-11,-54,-7,-58,8,-57,11,-52,7,-40,9-lean,-33,-10-lean,-34,-8,-42)
+   p(cloth[3],-10,-53,-7,-57,-3,-57,1,-47,-3-lean,-35,-8-lean,-35)
+   p(cloth[2],-3,-57,6,-56,9,-52,4,-49,1,-47)
+   p(cloth[2],1,-47,8,-50,6,-42,4-lean,-34,-3-lean,-35)
+   if(!robes){
+    p(ink,-9-lean,-38,8-lean,-37,8-lean,-34,-9-lean,-35)
+    l(D[3],-8-lean,-37,7-lean,-36,1.2)
+    if(job==='warrior'){
+     l(cloth[4],-7,-56,-1,-46,.76)
+     l(cloth[1],-1,-46,6,-51,.76)
+     l(cloth[4],-7,-42,4,-41,.8)
+    }else{
+     p(cloth[2],-9-lean,-35,8-lean,-34,12-lean,-25,4-lean,-28,-4-lean,-26,-11-lean,-27)
+     p(cloth[3],-7-lean,-34,-1-lean,-34,-5-lean,-28,-9-lean,-28)
+     p(cloth[0],.5-lean,-34,3-lean,-33,6-lean,-27,2-lean,-28)
+    }
+   }else if(burial){
+    p(bone[3],-7,-57,-3,-58,5,-54,4,-49,-2,-49)
+    p(bone[2],-2,-51,3,-52,6,-47,3-lean,-38,-1-lean,-38)
+    p(binding[2],-8-lean,-39,7-lean,-38,8-lean,-35,-8-lean,-36)
+   }else{
+    p(cloth[4],-9,-55,-4,-58,4,-54,7,-51,1,-51)
+    p(cloth[0],-4,-56,4,-53,6,-52,1,-53)
+    l(cloth[4],-8-lean,-38,7-lean,-37,1.12)
    }
-   if(level>=3){l(T[4],-8,-49,0,-45);l(T[3],0,-45,7,-49)}
    if(worn.chest){
     const {plate,hide,tone:q,trim:t}=dye(worn.chest)
     p(q[2],-10,-55,10,-55,8,-43,7-lean,-36,-8-lean,-38,-9,-44)
@@ -266,18 +297,14 @@ var HeroArt=(()=>{
      stud(4,-46,2,t)
     }
    }
-   // Cross-body scabbard strap and brass fasteners.
-   l(ink,-10,-55,5-lean,-38,4)
-   l(D[2],-10,-55,5-lean,-38,3);l(D[4],-10,-55,5-lean,-38)
-   stud(-4,-47,2)
-   at(0,bob)
-   p(ink,-10,-40,10,-37,10,-32,-10,-34)
-   l(D[2],-9,-39,7,-36,3);l(D[3],-9,-39,7,-36)
-   r(G[1],-2,-38,6,5);r(G[4],-2,-38,6,4);r(D[0],-1,-37,4,2);r(G[3],1,-37,3)
-   r(ink,-11,-36,7,7);r(D[2],-10,-35,5,5);r(D[3],-10,-35,5,2);r(G[4],-8,-33)
-   l(D[1],7,-36,5,-30);stud(5,-29,2,charm?J:M)
+   if(job==='warrior'){
+    l(ink,-10,-54,5-lean,-37,2.4)
+    l(D[3],-9,-54,5-lean,-37,1.3)
+    r(D[4],-1-lean,-36,3,2)
+   }
    if(charm&&charm!=='hare'){
-    r(G[2],7,-32,1,5);stud(7,-26,3,charm==='oak'?gems.thorn:charm==='wolf'?M:gems.frost)
+    at(0,bob)
+    r(G[2],7,-34,1,5);stud(7,-28,2.3,charm==='oak'?gems.thorn:charm==='wolf'?M:gems.frost)
    }
   }
   function arm(sign){
@@ -285,33 +312,26 @@ var HeroArt=(()=>{
    const wrist=sign*((left?13:17)+round(power*5))+lean-(side?1:0)*sign*walk
    const hy=-34+(left?-3:-round(9*power))+round(walk*sign*.62)
    at(0,bob)
-   l(ink,shoulder-3,-54,elbow-3,-46,7);l(M[1],shoulder-2,-53,elbow-2,-46,5)
-   l(M[3],shoulder-2,-51,elbow-2,-46)
-   l(ink,elbow-3,-47,wrist-3,hy-3,7);l(D[2],elbow-2,-46,wrist-2,hy-2,5)
-   l(D[4],elbow-2,-46,wrist-2,hy-2)
-   l(D[0],elbow-3,-44,elbow+2,-45)
+   const cuffX=wrist+(elbow-wrist)*.25,cuffY=hy+(-46-hy)*.25
+   p(ink,shoulder-4,-55,shoulder+4,-56,elbow+3,-46,cuffX+3,cuffY,cuffX-3,cuffY,elbow-3,-45)
+   p(cloth[2],shoulder-3,-54,shoulder+3,-54,elbow+2,-46,cuffX+2,cuffY,cuffX-2,cuffY,elbow-2,-45)
+   p(cloth[3],shoulder-2,-54,shoulder+1,-53,elbow-1,-46,cuffX-1,cuffY)
+   l(burial?bone[2]:cloth[4],cuffX-2,cuffY-1,cuffX+2,cuffY-1,1)
+   l(ink,cuffX-1,cuffY-1,wrist-1,hy-1,4)
+   l(S[2],cuffX-1,cuffY-1,wrist-1,hy-1,2.5)
    at(shoulder,bob-54)
-   p(ink,-5,-1,-2,-4,3,-4,6,0,6,4,0,6,-6,3)
-   p(T[2],-4,-1,-2,-3,3,-3,5,0,5,3,0,5,-5,2)
-   p(T[3],-4,-1,-2,-3,2,-3,4,-1,0,2,-5,1)
-   l(T[4],-4,-1,-2,-3);l(T[4],-2,-3,2,-3);r(T[5],-2,-2,2)
-   l(T[1],-4,2,0,4);l(T[1],0,4,4,2)
-   r(G[4],-3,1);r(G[3],3,1)
-   if(lining===2||level>=5){
-    p(J[1],sign*2,1,sign*8,-5,sign*6,2,sign*3,4)
-    l(J[4],sign*2,1,sign*8,-5);stud(0,0,2,J)
-   }
-   if(worn.chest){
-    const {plate,hide,tone:q,trim:t}=dye(worn.chest)
+   if(worn.chest?.material==='plate'){
+    const {tone:q,trim:t}=dye(worn.chest)
     p(q[2],-5,-2,-2,-4,3,-4,5,0,5,3,0,5,-5,2)
     p(q[3],-5,-1,-2,-4,2,-4,4,-2,0,2,-5,1)
     l(q[4],-4,-2,-1,-4,1.3)
     l(t[4],-5,1,0,4);l(t[3],0,4,5,2)
-    if(plate||hide)stud(0,0,2,t)
+    if(worn.chest.rarity>0)stud(0,0,2,t)
    }
    at(wrist,hy+bob)
-   r(ink,-3,-3,7,7);r(D[1],-2,-2,5,5);r(D[3],-2,-1,4,2)
-   r(M[1],-3,-5,7,3);r(T[4],-3,-5,7);r(T[2],-3,-3,7)
+   p(ink,-2.8,-3,1.6,-3.3,3,0,2,3,-2,2.7)
+   p(S[3],-1.9,-2,1.1,-2.3,2,0,1.35,2,-1.7,1.7)
+   r(S[4],-.9,-.5,1.5,1.1)
    if(worn.hands){
     const {plate,hide,tone:q,trim:t}=dye(worn.hands)
     const off=clamp(-4,4,(elbow-wrist)*.7)
@@ -325,10 +345,142 @@ var HeroArt=(()=>{
    }
    if(!left)blade()
   }
+  // A raised heel and the back of each garment make the north pose readable.
+  function rearLeg(sign){
+   const stride=sign*walk
+   const lift=Math.max(0,stride)*1.05
+   const x=sign*(side?5:7)+stride*(side?.52:.18),y=-lift
+   const hip=sign*4,knee=x+stride*.22,ky=y-18+lift*.44
+   const q=worn.legs?dye(worn.legs).tone:(job==='warrior'?cloth:M)
+   at(0,bob)
+   p(ink,hip-4.7,-36,hip+4.7,-36,knee+4.4,ky,x+3.9,y-2,x-4.1,y-2,knee-4,ky)
+   p(q[1],hip-3.9,-35,hip+3.8,-35,knee+3.5,ky,x+3.1,y-4,x-3.2,y-4,knee-3.1,ky)
+   p(q[2],hip-2.8,-34,hip+.1,-35,knee+.2,ky-2,x+.3,y-5,x-2.6,y-5,knee-2.8,ky)
+   l(q[3],knee-2.35,ky-2,x-2.25,y-6,.65)
+   const boot=worn.feet?dye(worn.feet).tone:D
+   at(x,y+bob)
+   p(ink,-3.65,-11,3.45,-11,3.8,-2.5,3.05,.1,-2.82,.1,-3.85,-2)
+   p(boot[1],-2.8,-10,2.7,-10,3,-2.4,2.25,-.9,-2.5,-.9,-2.9,-2.65)
+   p(boot[2],-2.5,-9.9,.65,-9.9,.1,-6.6,2.55,-2.2,-2.55,-2.5)
+   l(boot[3],-1.9,-9.6,-1.8,-4,.72)
+   l(boot[0],-2.9,-2.25,2.5,-2.2,.83)
+  }
+  function rearTorso(){
+   at(lean,bob)
+   const shape='M-12.2 -54 L-7.5 -58.8 L-.7 -59.4 L8 -58.7 L12.2 -54.3 L9.3 -45.6 L8.4 -36.6 L10.5 -32.7 L-10.6 -32.7 L-8.1 -38 L-9.3 -45.6Z'
+   const equipped=worn.chest?dye(worn.chest):null
+   const q=equipped?.tone||cloth
+   if(robes){
+    const drift=wind*.65-walk*.42
+    p(ink,-9.2,-39,8.9,-39,11.2,-25,15+drift,-9,9+drift,-8.5,7+drift,-5.5,2+drift,-8.4,-2+drift,-7.2,-6+drift,-10,-12+drift,-6.5,-14.6+drift,-9.3,-11,-24)
+    p(cloth[2],-8.3,-38,8.1,-38,10.25,-25,14.2+drift,-9.6,8.6+drift,-9.15,6.8+drift,-6.5,2.2+drift,-9.15,-2+drift,-7.9,-6.2+drift,-10.8,-12+drift,-7.5,-13.8+drift,-9.5,-10.1,-24)
+    p(cloth[3],-7.7,-37,-2.5,-34,-4.4,-20,-8+drift,-12,-12.2+drift,-8.6,-10.05,-22)
+    p(cloth[1],1,-37,8.1,-37,13.7+drift,-10.2,8+drift,-10.2,3.45+drift,-10.9,2.2,-22)
+    p(cloth[0],-1,-34,1.2,-33,3+drift,-10.8,1.4+drift,-8,-1.3+drift,-8.8,-3.5+drift,-11,-1.7,-25)
+    l(cloth[3],1.3,-29,4+drift,-14,.66)
+    if(burial){
+     p(bone[1],-8,-34,-4.7,-34,-7.5,-20,-10.4+drift,-11,-11.1+drift,-15)
+     p(binding[2],7.6,-37,10,-35,10+drift,-19,8+drift,-16,6.3+drift,-22)
+     p(binding[3],7.1,-35,8.7,-35,8.2+drift,-20,7.1+drift,-22)
+    }
+   }else if(job==='bard'){
+    p(ink,-8.8,-37,8.8,-37,11.8,-24.9,5.5,-26.6,-1.5,-25.4,-7.2,-24.8,-11.3,-27)
+    p(cloth[2],-8,-36.2,8,-36.5,10.5,-26,5.3,-27.5,-1.1,-26.2,-7.3,-25.6,-10.5,-27)
+    p(cloth[3],-8.5,-32,-1.5,-34,-4.3,-27,-9.7,-27.4)
+    p(cloth[1],1,-35,3.2,-35,4.6,-27.1,-.8,-26.7)
+   }
+   cc.save();cc.translate(lean,bob)
+   paint(shape,q[1],ink,1.15)
+   cc.restore()
+   p(q[3],-11.7,-53.8,-7.1,-58,-3.4,-56.3,-1,-49.6,-5.2,-46.4,-9.1,-47.1)
+   p(q[2],-3.4,-56.3,.4,-56.4,6.3,-57.8,10.6,-53.3,8.4,-46.6,4.1,-46.2,-1,-49.6)
+   p(q[2],-8.7,-46.8,-1,-49.6,.15,-43.6,-3.7,-35.6,-8.6,-33.9)
+   p(q[0],-1,-49.6,1,-50,1.2,-42.2,-.55,-34.2,-3.2,-34.5,-.6,-42.3)
+   p(q[2],1.2,-42.2,5.2,-45.5,8.3,-45.6,8.4,-37.3,9.4,-33.9,.12,-33.9)
+   l(q[3],-8.2,-44.65,-6.2,-37.4,.83)
+   if(equipped?.plate){
+    l(q[4],-8.35,-52.3,-3.2,-49.45,.85)
+    l(q[4],5.8,-50.9,8.9,-53.35,.71)
+    l(equipped.trim[3],-8.15,-48,-2,-45.6,.74)
+    l(q[0],1.2,-45.5,8.45,-47.6,.72)
+    l(q[0],-7.62,-40.55,7.8,-40.55,1.02)
+   }else if(burial){
+    p(bone[2],-8.15,-57.95,-3,-58.7,1.7,-56.8,7.2,-58,8.8,-56,2.4,-52.4,-2.6,-52.6,-8.75,-55.5)
+    p(bone[3],-8.15,-57.95,-3,-58.7,1.6,-56.85,-3.65,-54.7,-8.75,-55.5)
+    l(binding[2],-8.6,-37.5,7.95,-36.45,1.55)
+   }else if(job==='mage'){
+    l(q[4],-7.9,-56.5,-2.45,-53.95,1.1)
+    l(q[3],-2.45,-53.95,7.8,-56.35,1.1)
+    l(q[4],-7.4,-37.45,7.15,-36.6,.88)
+   }else if(job==='warrior'){
+    l(q[4],-7.2,-52.2,-2.6,-49,.74)
+    l(q[4],-8.15,-37.1,7.85,-36.7,1.24)
+    for(let i=-7;i<=7;i+=3.5)l(q[3],i,-36.95,i+.55,-36.1,.57)
+   }else{
+    l(q[3],-8.28,-37.24,8.28,-36.37,.9)
+    l(q[4],-7.15,-55,-2.15,-52.7,.79)
+   }
+  }
+  function rearArm(sign){
+   const swing=sign*walk*.56,shoulder=lean+sign*(side?8.8:10.7)
+   const elbow=lean+sign*(side?10:13.4)+swing*.25,ey=-45+swing*.24
+   const grip=lean+sign*(side?12:15)+swing
+   const gy=-35+swing-(sign>0?power*13:0)
+   const sleeve=worn.chest?dye(worn.chest).tone:cloth
+   at(0,bob)
+   p(ink,shoulder-3.9,-56,shoulder+3.9,-55,elbow+3.6,ey,grip+3.1,gy-.65,grip-2.8,gy-.65,elbow-3.37,ey)
+   p(sleeve[2],shoulder-3.3,-55.25,shoulder+3.2,-54.3,elbow+2.9,ey,grip+2.5,gy-1.25,grip-2,gy-1.3,elbow-2.72,ey)
+   p(sleeve[3],shoulder-3.1,-55.25,shoulder-.55,-54.8,elbow+.25,ey,grip-.15,gy-2,grip-1.8,gy-1.4,elbow-2.72,ey)
+   if(worn.chest?.material==='plate'){
+    const {tone:q,trim:t}=dye(worn.chest)
+    at(shoulder,-53.8+bob)
+    p(q[1],-4.9,-1.95,-1.1,-5,3.95,-4.25,5.8,-.15,5.2,2.75,-.2,4.3,-4.9,1.9)
+    p(q[3],-4.4,-1.3,-1,-4.3,3.4,-3.7,4.9,-.5,-.2,2.4)
+    l(t[4],-3.95,.9,0,2.8,.89)
+   }
+   at(grip,gy+bob)
+   p(ink,-2.6,-2.8,2,-2.7,2.9,-.55,2.25,2.9,-1.75,2.3,-2.6,.7)
+   p(worn.hands?dye(worn.hands).tone[2]:S[2],-1.8,-1.8,1.85,-1.9,2.14,-.2,1.55,2,-1.45,1.55)
+   if(sign>0)blade()
+  }
   function blade(){
    let an=strike?(back?-2.9+2.55*strike/11:side?-2.4+4.2*strike/11:-1+3.3*strike/11):1.02
    const c=Math.cos(an),s=Math.sin(an),u=(d,w)=>[c*d-s*w,s*d+c*w]
    function line(k,a,b,i,j,n){l(k,...u(a,b),...u(i,j),n)}
+   if(back&&job==='bard'){
+    l(ink,1,1,11,-15,3.4);l(D[3],1,1,11,-15,2.3)
+    p(ink,-5,2,-2,-2,3.8,-3,7.8,-1,9,5,5.2,10.2,-1.55,9,-5.5,6)
+    p(D[3],-4.4,2,-1.65,-1.4,3.55,-2.35,7.2,-.68,8.35,4.8,4.92,9.4,-1.25,8.3,-4.8,5.5)
+    p(D[4],-3.6,1.5,-1,-.82,3.6,-2.05,5.7,-.8,1.35,.52,-1.9,6,-3.95,5.9)
+    p(D[2],4.85,-.8,7,.1,8.25,4.94,4.86,9.2,1.67,8.3,2.9,4.05)
+    l(D[1],-2.31,5.35,2.55,-1.12,.65);l(D[2],.26,7.2,4.23,-.7,.57)
+    l(D[4],8.68,-12.8,11.6,-15.65,.79)
+    if(weapon!=='steel'){stud(10.5,-14.73,1.8,J);l(J[3],2.8,8.3,6.7,6,.8)}
+    return
+   }
+   if(weapon==='steel'&&!temper){
+    if(job==='warrior'){
+     line(ink,-3,0,3,0,2.6);line(D[3],-3,0,3,0,1.46)
+     p(ink,...u(2,2),...u(2,-2),...u(16,-1.45),...u(21,0),...u(16,1.45))
+     p(M[3],...u(3,1.3),...u(3,-1.3),...u(16,-.8),...u(20,0),...u(15,.8))
+     line(M[5],4,-.4,18,0,.62);line(M[2],2,-3,2,3,1.55)
+    }else if(job==='bard'){
+     l(ink,0,3,11,-13,3.4);l(D[3],0,3,11,-13,2)
+     p(ink,-5,2,-2,-2,3,-3,7,-1,9,5,5,10,-1,9,-5,6)
+     p(D[4],-4,2,-1,-1,3,-2,6,-.25,8,5,4,9,-1,8,-4,5)
+     p(D[3],-4,5,-1,7,4,8,8,5,4,9,-1,9)
+     r(D[1],1,2,2.5,2)
+     l(bone[2],2,5,11,-12,.64)
+    }else{
+     const tip=job==='mage'?D[4]:bone[2]
+     l(ink,-2,17,6,-29,3.1)
+     l(job==='mage'?D[3]:'#645a56',-2,17,6,-29,1.8)
+     l(tip,2,-8,6,-29,.76)
+     p(tip,5,-27,6,-30,7.4,-29,6.4,-26)
+     if(burial){l(binding[2],4,-23,7,-22,1.7);l(bone[2],3.8,-26,7,-25,1.2)}
+    }
+    return
+   }
    if(job!=='warrior'){
     const gem=weapon!=='steel'?J:job==='mage'?gems.frost:job==='bard'?gold:ramp('#945bea')
     const x=7+(strike?round(strike*.7):0),y=-29+round(strike*.83)
@@ -409,7 +561,7 @@ var HeroArt=(()=>{
    l(R[4],tip+1,yy-4,tip+5,yy-5)
    p(R[2],-9,-57,-18,-56,tip+2,yy+3,tip+5,yy+4,-13,-54)
   }
-  // Curved shapes share the line weights and proportions of the road portraits.
+  // Portraits and field poses use one set of profile and lighting planes.
   function paint(path,fill,stroke=ink,width=1.12){
    if(typeof path==='string')path=new Path2D(path)
    if(fill){cc.fillStyle=fill;cc.fill(path)}
@@ -425,7 +577,7 @@ var HeroArt=(()=>{
    return g
   }
   function locks(){
-   cc.save();cc.translate(lean,bob-70);cc.scale(.64,.65)
+   cc.save();cc.translate(lean,bob-71.5);cc.scale(.58,.64)
    const hair=wash(-11,-9,12,18,B[3],B[1],B[0])
    if(style===1){
     paint('M-12 -4 C-17 3 -11 10 -17 17 Q-13 19 -9 16 C-6 24 12 20 16 15 Q12 11 13 0 Q9 -15 -12 -4Z',hair)
@@ -440,109 +592,237 @@ var HeroArt=(()=>{
    cc.restore()
   }
   function head(){
-   cc.save();cc.translate(lean+(side?1.7:0),bob-70);cc.scale(.58,.59)
-   const outline='#291727',skin=wash(-10,-9,12,7,S[5],S[3],S[2])
-   const hair=wash(-9,-14,7,7,B[4],B[3],B[2],B[0])
-   oval(0,-1,13.3,14,hair,outline,1.3)
-   for(let n of [-1,1]){
-    if(side&&n===1)continue
-    cc.save();cc.scale(n,1)
-    paint('M10 0 Q14 -1 18 -3 Q17 3 12 5 Q10 6 10 3Z',skin,outline)
-    stroke('M12 2 Q13 .3 15 0 L13 2',S[1],.95)
-    if(n<0)oval(12.4,4.8,1.1,1.55,G[4],G[0],.75)
+   const {bones,eyes,nose,mouth,detail}=models[model]
+   const [temple,cheek,jaw,chin,end]=bones
+   const [spacing,eyeWidth,eyeY,tilt,brow]=eyes
+   const [noseWidth,noseEnd,profile,hook]=nose
+   const [lipWidth,lipTilt]=mouth
+   const [hw,hh]=headFrames[model]
+   const light=mix(skin,'#f2d7ae',.37)
+   const half=mix(skin,'#865a48',.24)
+   const warm=mix(skin,'#9a614c',.29)
+   const shadow=mix(skin,'#573a3e',.55)
+   const deep=mix(skin,'#352a30',.79)
+   const strand=mix(hair,'#c5a07d',.25)
+   const roots=mix(hair,'#271f23',.64)
+   const mouthShade=mix(shadow,'#592e32',.42)
+   cc.save()
+   cc.translate(lean*.94+(side?1.2:0),bob-69.65)
+   cc.scale(.49*(hw*.62+.38),.53*(hh*.64+.36))
+   // Small washes follow the form of the forehead, cheek and eye socket.
+   function glaze(x,y,rx,ry,color,strength,angle=0){
+    cc.save()
+    cc.translate(x,y)
+    cc.rotate(angle)
+    cc.scale(rx,ry)
+    const wash=cc.createRadialGradient(0,0,0,0,0,1)
+    wash.addColorStop(0,color)
+    wash.addColorStop(1,color+'00')
+    cc.globalAlpha*=strength
+    oval(0,0,1,1,wash)
     cc.restore()
    }
-   if(!back){
-    cc.save();if(side)cc.translate(2,0)
-    paint(soft?'M-10 -4 Q-8 -13 2 -12 Q12 -11 11 1 Q10 9 5 12 Q0 15 -6 10 Q-11 7 -10 -4Z':'M-10 -4 Q-8 -13 2 -12 Q12 -11 11 0 L10 8 L5 13 L-2 13 L-9 8 L-10 1Z',skin,outline,1.2)
-    paint('M-10 0 Q-2 -2 4 -7 Q7 -3 11 -1 L9 -9 L-9 -9Z','#60203354',null)
-    paint('M-9 1 L-6 6 L-2 9 L4 9 L10 5 L9 8 L5 12 L-2 13 L-8 8Z',soft?'#3724274b':'#26192078',null)
-    paint('M-10 -4 L-5 -5 L-7 1 L-4 4 L-5 7 L-8 6 L-10 1Z','#3f1e2350',null)
-    stroke('M-9 1 L-6 3 L-3 3 M8 2 L6 3',S[2],1.1)
-    stroke('M-7 -5 L-5 -3 M-4 1 L-3 3 M-4 4 L-2 5',S[1],.8)
-    stroke('M-7 6 L-6.5 7 M-6 8 L-5 9 M-3 10 L-2.5 11 M0 11 L0 12 M3 11 L3.5 12 M6 9 L7 8',S[1],.65)
-    for(let n of [-1,1]){
-     if(side&&n===1)continue
-     cc.save();cc.translate(side?4.6:n*4.6+.5,-.7)
-     oval(0,0,3.6,2.6,'#3817206c')
-     if(!blink){
-      oval(0,0,2.12,soft?1.2:1.03,'#dac3a5')
-      oval(side?1:.35,.08,1.05,1.15,outline)
-      oval(side?.45:-.14,-.5,.34,.38,'#ffffed')
-     }
-     stroke(blink?'M-2 0 Q0 1 2 0':'M-2.5 -.4 Q-.5 -1.9 2.4 -.5',outline,1.05)
-     stroke(n===-1?'M-2.7 -3 Q-1 -3.7 2.5 -2.1':'M-2.5 -2.1 Q.2 -3.7 2.5 -3.1',B[0],soft?1.1:1.5)
-     cc.restore()
-    }
-    cc.save();cc.translate(side?9:.8,0)
-    paint('M.5 -1 L1.4 2 L3 4.1 L1.8 5 L-.8 4.9',S[3],S[1],.82)
-    stroke('M.4 2.3 L1.4 3.7',S[5],.84)
-    if(side)cc.translate(-2.7,0)
-    stroke('M-3 7.6 L-.4 7.1 L2.7 7.4',outline,.9)
-    stroke('M-.9 9 Q.4 9.4 1.45 8.9',S[4],.73)
-    cc.restore();cc.restore()
-   }
-   const locks=[
-    'M-10 4 Q-14 -4 -12 -8 C-12 -13 -8 -15 -3 -15 Q1 -17 6 -14 C11 -15 15 -9 11 1 L9 -5 L6 -9 Q1 -6 -6 -6 L-9 -4Z',
-    'M-12 11 C-14 1 -18 -14 -5 -15 Q-2 -17 0 -15 C10 -19 17 -6 11 9 Q11 -5 1 -9 C-1 -5 -9 -5 -10 1 Q-8 9 -12 11Z',
-    'M-11 2 Q-16 -4 -12 -8 Q-12 -13 -6 -13 Q-4 -16 1 -14 Q5 -16 8 -13 Q14 -12 12 0 L9 -6 Q6 -4 3 -6 Q0 -4 -3 -6 Q-9 -6 -10 2Z',
-    'M-11 2 C-19 -13 1 -22 10 -12 Q14 -10 12 -1 Q8 -7 3 -8 Q-1 -6 -8 -5 L-10 2Z'
-   ]
+   const hairWash=wash(-11,-13,10,7,strand,hair,roots)
+   const skull=side
+    ?'M-12 5 C-16 -5 -12 -14 -5 -16 C3 -20 11 -15 11 -8 Q10 1 3 9 Q-5 13 -12 5Z'
+    :`M${-temple-2} 6 C${-temple-6} -3 ${-temple-3} -14 -5 -16 C5 -20 ${temple+4} -14 ${temple+2} -4 Q${temple+2} 4 ${jaw} 10 Q-1 14 ${-jaw} 10Z`
+   paint(skull,hairWash,roots,.65)
    if(back){
-    paint('M-13 -2 Q-14 -16 1 -16 Q14 -16 13 0 Q12 12 6 12 Q2 14 -7 11 Q-13 9 -13 -2Z',hair,outline)
-    stroke('M-10 0 Q-9 5 -5 7 M7 -8 Q12 -1 7 7',B[2],1.4)
-   }else paint(locks[style]||locks[0],hair,outline,1.15)
-   stroke(style===2?'M-10 -8 Q-9 -11 -6 -10 M-4 -11 Q-2 -13 0 -11 M3 -11 Q6 -13 8 -10':style===3?'M-10 -6 Q-6 -13 3 -13 M-9 -5 Q-3 -10 4 -10':'M-11 -7 Q-10 -12 -4 -12 M-7 -7 Q-1 -8 3 -13',B[4],1.15)
-   if(style===0&&!back)stroke('M-9 -5 Q2 -6 5 -12 M7 -11 Q10 -10 11 -7',B[1],.88)
-   if(worn.head)helm(worn.head)
-   const outlineRim=outline
-   if(job==='bard'&&!worn.head){
-    paint('M-14 -5 Q-11 -16 2 -17 Q12 -18 15 -10 Q5 -14 -14 -5Z',wash(-10,-17,6,-9,C[4],C[2],C[1]))
-    stroke('M-12 -6 Q6 -13 13 -10',G[4],1.1)
-    paint('M-12 -6 Q-20 -10 -21 -20 Q-13 -20 -12 -6Z',R[3])
-    stroke('M-12 -6 L-19 -17',G[5],.9)
-    oval(-12,-6,2,2,G[4],outlineRim)
+    for(let i=-2;i<=2;i++){
+     const x=i*3.5
+     stroke(`M${x-2} -13 Q${x+2} -10 ${x+3} -5 Q${x+4} .5 ${x+2} 5`,strand+'73',.48)
+    }
+    if(worn.head)helm(worn.head)
+    cc.restore()
+    return
    }
-   if(job==='mage'&&!back&&!worn.head){
-    stroke('M-11 -8 Q0 -3 11 -8',G[3],1.05)
-    paint('M0 -8 L2 -5 L0 -3 L-2 -5Z',gems.frost[4],G[0],.75)
+   const earX=side?-7.8:-cheek
+   function ear(x){
+    cc.save()
+    cc.translate(x,1.3)
+    const inner=wash(-2,-3,1,4,light,half,shadow)
+    paint('M1 -3 C-2.6 -4 -3.2 -1.9 -2.1 .5 Q-1.6 3.5 .7 3.8 Q2.1 2.8 1 -3Z',inner,shadow,.4)
+    glaze(-.65,.9,1.05,2.2,deep,.45,-.24)
+    stroke('M-1.5 .2 Q-2 -1.9 -.5 -2.3',light+'9e',.35)
+    cc.restore()
+   }
+   if(!side){ear(earX);ear(cheek)}
+   const chinY=end-.35
+   const lipY=Math.min(end-3.1,noseEnd+3)
+   const face=side
+    ?`M-9 -6 C-7 -12 2 -14.2 7 -10 C8.6 -8.4 8.05 -4.7 ${8.6+hook*.3} -2.3 Q${8.9+hook*.6} .2 ${8+profile} ${noseEnd-1.1} Q${8+profile*1.07} ${noseEnd-.12} 9.25 ${noseEnd+.18} Q7.8 ${noseEnd+.6} 8.25 ${lipY-1} Q10 ${lipY-.35} 8.5 ${lipY+.6} Q9.2 ${lipY+1.3} 8.1 ${lipY+1.9} Q8.4 ${end-1.6} 5 ${chinY} Q1 ${end+.7} -4 ${end-2.25} Q-7.6 ${end-4} -8.2 5 Q-11 .1 -9 -6Z`
+    :`M${-temple} -6.7 C${-temple+.6} -13 -3 -14.2 1 -13.2 Q7 -13 ${temple} -6.5 Q${cheek+.7} -2 ${cheek-.45} 3.4 Q${cheek-.9} 6 ${jaw} ${end-4.3} Q${jaw-1} ${end-1.6} ${chin} ${chinY} Q0 ${end+1} ${-chin} ${chinY} Q${-jaw+1} ${end-1.75} ${-jaw} ${end-4.3} Q${-cheek-.8} 4 ${-cheek+.1} 0 Q${-temple-.35} -3 ${-temple} -6.7Z`
+   paint(face,wash(-9,-11,10,end,light,skin,half,shadow),shadow,.48)
+   cc.save()
+   cc.clip(new Path2D(face))
+   const cheekShade=wash(-4.8,2,8.4,5,shadow+'00',shadow+'38',deep+'81')
+   paint(`M${cheek+1} -.9 L5.4 1.4 L3.95 4.3 L5.85 8.9 L${chin} ${chinY} L14 16Z`,cheekShade,null)
+   paint(`M${-cheek} 2.05 Q-6.8 .98 -4.46 1.55 L-2.95 3.65 L-5.92 5.54 L${-cheek} 4.75Z`,
+    wash(-8,2,-4,6,light+'20',light+'68',light+'00'),null)
+   paint('M-12 -8 L-7.05 -13.2 L1.5 -14.2 Q-1.26 -10.4 -2.49 -5.1 L-7.54 -4.13Z',
+    wash(-8,-12,.35,-4,light+'54',light+'39',light+'00'),null)
+   glaze(-3.9,-7,8.1,5.6,light,.62,-.2)
+   glaze(-1.8,12.9,5,2.3,light,.34)
+   glaze(-1.5,end+1.2,10,3,deep,.66)
+   glaze(cheek-.6,1.3,4.1,10.7,shadow,.77,-.2)
+   glaze(-cheek+.9,7.1,4.6,5.1,shadow,.49,.34)
+   glaze(-4.8,3.3,4.2,2.3,light,.49,-.25)
+   glaze(side?4.4:5.2,4.1,3.5,2.2,warm,.45,.27)
+   glaze(-4.6,5.3,4.5,3.1,warm,.42,.33)
+   // Sockets recede into the same wash as the brow and the nose bridge.
+   for(const sign of side?[-1]:[-1,1]){
+    cc.save()
+    cc.translate(side?4.4:sign*spacing,eyeY)
+    cc.rotate(sign*tilt*.64)
+    const width=eyeWidth*(side?.92:.95)
+    const open=detail==='hooded'?.56:.73
+    glaze(.1,-.6,width+1.65,2.5,deep,.64)
+    glaze(.1,-2.2,width+1.35,1.25,shadow,.57)
+    glaze(-.6,-2.75,width+.6,.83,light,.35,.06)
+    glaze(.25,1.25,width+1.25,1.1,warm,.58,.1)
+    const lid=`M${-width} 0 Q${-.9-width*.12} ${-open-1} .28 ${-open} Q${width*.7} ${-open+.12} ${width} -.04`
+    if(!blink){
+     const eye=wash(-width,-1,width,.5,shadow,mix(light,'#a69b91',.49),mix(light,'#c8bbae',.49),warm)
+     paint(lid+` Q.3 ${open+.54} ${-width} 0Z`,eye,null)
+     oval(side?.44:.07,-.25,.75,.73,'#4c4940')
+     oval(side?.47:.09,-.27,.46,.57,'#352e2a')
+     if(bust)oval(side?.31:-.06,-.50,.15,.11,'#d1c2ab')
+     stroke(lid,deep,.55)
+    }else stroke(`M${-width} -.04 Q-.4 .35 ${width} -.12`,shadow,.52)
+    const browWidth=width+.33
+    paint(`M${-browWidth} -2.3 Q-.1 ${-2.35-brow*.62} ${browWidth} -2.39 Q.35 -2.15 ${-browWidth+.38} -1.94Z`,mix(roots,shadow,.22),null)
+    cc.restore()
+   }
+   const noseX=side?7.75:.04
+   glaze(noseX+noseWidth*.92,noseEnd*.40,noseWidth+1.06,noseEnd*.85,shadow,.62,-.19)
+   glaze(noseX-.52,noseEnd*.18,1.4,noseEnd*.9+1.9,light,.62,-.12)
+   glaze(noseX-.28,noseEnd-.6,noseWidth+.36,1.53,light,.48,-.12)
+   glaze(noseX,noseEnd+.67,noseWidth+1.04,.88,deep,.45)
+   oval(noseX-noseWidth*.51,noseEnd+.03,.48,.35,deep+'cf')
+   if(!side)oval(noseX+noseWidth*.49,noseEnd-.05,.43,.29,deep+'bf')
+   const lipX=side?7.2:.05
+   glaze(lipX,lipY-1.3,.65,1.19,shadow,.40)
+   glaze(lipX+.02,lipY+1.62,lipWidth+.61,.8,deep,.40)
+   if(['stubble','beard','age','moustache'].includes(detail)){
+    const facialHair=mix(roots,shadow,.33)
+    const beard=detail==='beard'
+    const age=detail==='age'
+    if(beard){
+     paint(`M${-cheek-.5} 3 Q${-jaw+1} 8 -3 ${lipY-1.45} Q-.4 ${lipY-2} 2.45 ${lipY-1.4} Q${jaw-1} 8 ${cheek+.5} 3 L14 18 L-14 18Z`,wash(-8,6,5,end,strand+'91',roots,facialHair),null)
+     glaze(lipX,lipY,lipWidth+.52,1.32,half,.86)
+    }else if(age)glaze(lipX,lipY+3,2.2,2.45,facialHair,.78)
+    if(detail==='moustache'||beard){
+     paint(`M${lipX-3.7} ${lipY+.1} Q${lipX-2} ${lipY-1.94} ${lipX} ${lipY-1.28} Q${lipX+2.6} ${lipY-2.12} ${lipX+3.85} ${lipY+.18} Q${lipX+1.4} ${lipY-.13} ${lipX} ${lipY-.65} Q${lipX-2} ${lipY-.12} ${lipX-3.7} ${lipY+.1}Z`,wash(-3,lipY-1,3,lipY+1,strand,facialHair),null)
+    }
+    for(let i=0;i<69;i++){
+     const x=(i*59%197)/12-8.1,y=5+(i*67%91)/9.6
+     if(y<lipY+1.9&&Math.abs(x)<lipWidth+.75)continue
+     if(age&&Math.abs(x)>2.7||detail==='moustache')continue
+     const grain=beard?strand+'66':facialHair+'55'
+     stroke(`M${x} ${y} l.10 ${beard?.58:.26}`,grain,.18)
+    }
+   }
+   cc.save()
+   cc.translate(lipX,lipY)
+   const lipScale=side?.60:1
+   cc.scale(lipScale,1)
+   const upper=mix(skin,'#814f48',.46),lower=mix(skin,'#c69378',.39)
+   paint(`M${-lipWidth} ${lipTilt} Q-1.1 -1.09 0 -.58 Q1.12 -.95 ${lipWidth} ${lipTilt-.18} Q.06 .49 ${-lipWidth} ${lipTilt}Z`,wash(0,-1,0,.47,half,upper,mouthShade),null)
+   paint(`M${-lipWidth} ${lipTilt} Q-.18 .5 ${lipWidth} ${lipTilt-.18} Q1.32 1.25 -.13 1.2 Q-1.82 1.17 ${-lipWidth} ${lipTilt}Z`,wash(0,.16,0,1.2,upper,lower,warm),null)
+   stroke(`M${-lipWidth+.46} ${lipTilt+.11} Q-.93 .31 .16 .22 Q1.34 .31 ${lipWidth-.41} ${lipTilt-.09}`,mouthShade,.30)
+   cc.restore()
+   if(detail==='freckles'){
+    for(let i=0;i<23;i++){
+     const x=(i*29%119)/7.6-7.8,y=1.9+(i*13%47)/14.5+Math.abs(x)*.07
+     if(side&&x<.8)continue
+     oval(x,y,.13+(i%3)*.05,.14,shadow+'84')
+    }
+   }
+   if(detail==='scar'){
+    stroke('M-8.4 -1.9 Q-6.85 .15 -7.65 2.4 L-7.2 5.45',light+'a3',.47)
+    stroke('M-8.14 -1.68 Q-6.57 .23 -7.38 2.64 L-6.95 5.38',shadow+'a4',.21)
+   }
+   if(detail==='age'||detail==='hooded'||detail==='smile'){
+    const fold=detail==='age'?shadow+'8f':shadow+'5c'
+    stroke('M-7.4 2.65 Q-6.15 3.8 -5.35 3.7 M5.25 3.76 Q6.35 3.55 7.25 2.75',fold,.32)
+    stroke('M-5.3 5.8 Q-6.65 7.06 -5.6 8.65 M5.7 6.05 Q6.7 7.37 5.81 8.59',fold,.29)
    }
    cc.restore()
+   if(side)ear(-7.4)
+   // Hair is lit as a layered mass, with a few fine strokes along its grain.
+   const cuts=[
+    'M-12 .8 C-16 -7 -11 -15 -5 -16 C-.5 -19 8 -16.3 11 -12.4 Q14 -7 10.9 -3 L9 -5.8 Q7.3 -7.8 6.6 -10.4 C1.8 -8 -.5 -4.7 -6.7 -5.4 L-10 -2.35Z',
+    'M-12 10 C-16 2 -15 -8 -11 -13 C-6 -18 6 -18 12 -12 Q16 -5 12.7 8 L11.1 10.7 C11.9 4.3 10 -4.2 7.2 -7.6 Q5.1 -8.1 2.8 -11.1 Q-1.1 -6.9 -5.4 -6.4 C-8.6 -4.6 -9.2 2.5 -9.95 6.1Z',
+    'M-11 -1.2 C-14 -7 -11.5 -11.9 -7 -14 Q-2.4 -17 4 -15.75 C9.3 -15 13 -12.5 13 -8 L11.7 -3.3 L9.3 -6.2 Q7.5 -8.3 4.2 -6.5 Q.4 -7.1 -2.4 -6.35 Q-7.8 -6.7 -10 -3.3Z',
+    'M-12 1.2 C-15.7 -4 -14 -11.75 -9 -14.6 C-4 -18.1 4.8 -18.3 10.7 -12.6 Q14.1 -8.9 11.8 -3 L9.7 -5.1 Q4.15 -7.2 3.2 -10.5 C-1.7 -8.4 -6.9 -6.9 -8.7 -4.22 L-10.6 -1.8Z'
+   ]
+   const cut=new Path2D(cuts[style]||cuts[0])
+   cc.save()
+   if(side){cc.translate(-.75,0);cc.scale(.96,1)}
+   paint(cut,hairWash,roots,.48)
+   cc.clip(cut)
+   glaze(-4.4,-13,8.2,4.4,strand,.55,-.31)
+   glaze(8.7,-5,6.2,6.9,roots,.61)
+   paint('M-13 -7 Q-8.15 -16.1 2.5 -16.4 C-.1 -14.7 -.72 -11.8 -5.9 -10.1 L-8.94 -6Z',
+    wash(-8,-14,-1,-6,strand+'99',strand+'53',roots+'00'),null)
+   paint('M10.3 -13.2 Q6.5 -15.6 1.72 -16.4 Q4.52 -14.5 5.99 -11.8 L10.16 -9 L12.91 -6.1Z',
+    wash(4,-15,11,-8,strand+'72',hair+'45',roots+'2e'),null)
+   for(let i=0;i<9;i++){
+    const x=-11.6+i*1.42
+    stroke(`M${x} -5.2 C${x+1.6} -10.9 ${x+4.7} -13.5 ${x+7} -15.3`,strand+(i%3===0?'72':'39'),.27)
+   }
+   cc.restore()
+   if(worn.head)helm(worn.head)
+   cc.restore()
   }
-  cc.save();cc.scale(1,1)
-  if(!back)cape()
-  leg(walk>0?1:-1);leg(walk>0?-1:1)
-  raiment();ribbon();locks()
-  if(side)arm(-1)
-  torso()
-  if(!side)arm(-1)
-  arm(1)
-  if(back){cape();locks();ribbon()}
-  scarf()
-  at(lean,bob)
-  p(back?B[0]:S[1],-4,-67,3,-67,4,-61,1,-59,-4,-60)
-  regalia()
-  if(worn.chest){
-   const {tone:q,trim:t}=dye(worn.chest)
+  cc.save();cc.scale(.94,1.018)
+  if(back){
+   rearLeg(walk>0?-1:1);rearLeg(walk>0?1:-1)
+   rearArm(-1)
+   rearTorso()
+   rearArm(1)
+   if(travellingCloak){cape();ribbon()}
    at(lean,bob)
-   for(const i of [-1,1]){
-    p(q[2],i*7,-56,i*12,-59,i*16,-55,i*15,-52,i*11,-51)
-    p(q[4],i*7,-56,i*12,-59,i*15,-56,i*10,-55)
-    l(t[4],i*8,-55,i*11,-52)
-    stud(i*12,-55,1.8,t)
+   p(S[1],-3.8,-67.5,3.9,-67.5,4.8,-60.15,1.25,-58.8,-4.3,-60.75)
+   p(S[2],-3.05,-66.9,.5,-65.95,-.2,-60.15,-3.45,-60.8)
+   locks()
+  }else{
+   if(travellingCloak)cape()
+   leg(walk>0?1:-1);leg(walk>0?-1:1)
+   raiment()
+   if(travellingCloak)ribbon()
+   locks()
+   cc.save();cc.translate(lean,bob)
+   paint('M-3.4 -66.8 Q-.3 -67.4 2.45 -67 L3.6 -59.1 Q2.07 -58.05 -.35 -58.45 L-3.5 -60.1Z',
+     wash(-3,-60,3,-65,S[2],S[1],S[0]),S[1],.6)
+   cc.restore()
+   if(side)arm(-1)
+   torso()
+   if(!side)arm(-1)
+   arm(1)
+   if(travellingCloak)scarf()
+   if(worn.chest?.rarity>=2)regalia()
+   if(worn.chest?.material==='plate'){
+    const {tone:q,trim:t}=dye(worn.chest)
+    at(lean,bob)
+    for(const i of [-1,1]){
+     p(q[2],i*7,-56,i*12,-59,i*16,-55,i*15,-52,i*11,-51)
+     p(q[4],i*7,-56,i*12,-59,i*15,-56,i*10,-55)
+     l(t[4],i*8,-55,i*11,-52)
+     stud(i*12,-55,1.8,t)
+    }
    }
   }
   cc.restore()
   head()
   cc.globalCompositeOperation='source-atop'
   const ambient=cc.createLinearGradient(-21,-72,19,-7)
-  ambient.addColorStop(0,'#ffd57530');ambient.addColorStop(.33,'#ffd28803')
-  ambient.addColorStop(.56,'#140e351a');ambient.addColorStop(1,'#06072755')
+  ambient.addColorStop(0,'#dcc7a12a');ambient.addColorStop(.33,'#d5c4a009')
+  ambient.addColorStop(.56,'#20283a19');ambient.addColorStop(1,'#111d3051')
   cc.fillStyle=ambient;cc.fillRect(-70,-88,140,104)
   fillLight(-10+lean,-55+bob,12,'#ffe39136')
-  fillLight(-6+lean,-75+bob,7,'#ffeabe3d')
-  fillLight(-9,-20+bob,8,'#99d6ff24')
-  fillLight(12,-37+bob,13,'#9579fd15')
+  fillLight(-6+lean,-75+bob,7,'#e1c3a016')
+  fillLight(-9,-20+bob,8,'#99b9c416')
   cc.globalCompositeOperation='source-over'
   cc.resetTransform()
   // Render a fine ink contour outside the entire figure.
@@ -552,17 +832,18 @@ var HeroArt=(()=>{
   g.globalCompositeOperation='source-in';g.fillStyle=ink;g.fillRect(0,0,rim.width,rim.height)
   g.globalCompositeOperation='source-over';g.drawImage(layer,0,0)
   if(!bust)Triumph.shade(rim,job)
-  return rim
+  return bust?HiBit.bake(rim,56):HiBit.bake(rim,84,61)
  }
  function draw(c,x,y,t=0,moving=false,dir=Math.PI/2,attack=0,appearance={},gear={},height=46){
-  const {hair='#80412a',skin='#e99d68',cloak='#168471',style=0,face=0}=appearance||{}
+  const {hair='#80412a',skin='#e99d68',cloak='#168471',style=0}=appearance||{}
+  const model=modelFor(appearance)
   const {weapon='steel',level=1,charm='',lining=0,temper=0}=gear||{}
   const dx=Math.cos(dir),side=Math.abs(dx)>.78,back=Math.sin(dir)<-.58
   const phase=Math.floor(t*22)%12
   let walk=moving?[0,2,4,5,4,2,0,-2,-4,-5,-4,-2][phase]:0
   const bob=moving?[0,-.5,-1,-.5,0,0,0,-.5,-1,-.5,0,0][phase]:0
   let wind=round(Math.sin(t*(moving?11:4))*1.5),swing=attack>0?clamp(1,10,round(attack*10)):0
-  const args=[hair,skin,cloak,+style,+face,weapon,level,charm,lining,temper,side,back,walk,bob,wind,swing,t%4.3>4.17,gear?.job||'warrior']
+  const args=[hair,skin,cloak,+style,model,weapon,level,charm,lining,temper,side,back,walk,bob,wind,swing,t%4.3>4.17,gear?.job||'warrior']
   const worn=gear?.worn||{}
   const key=args.join('|')+['head','chest','hands','legs','feet'].map(slot=>{
    const item=worn[slot]
@@ -573,17 +854,18 @@ var HeroArt=(()=>{
    cache.set(key,sprite(...args,false,worn))
   }
   c.save()
-  c.translate(round(x),round(y))
+  c.translate(x,y)
+  c.scale(...models[model].frame)
   const z=height/80
   if(dx<-.01)c.scale(-1,1)
-  c.imageSmoothingEnabled=true
+  c.imageSmoothingEnabled=false
   c.fillStyle='#1713274d'
   c.beginPath();c.ellipse(0,0,18*z,4*z,0,0,7);c.fill()
   c.drawImage(cache.get(key),-round(O*z),-round(F*z),round(W*z),round(H*z))
   c.restore()
  }
  function bust(look,gear,blink){
-  return sprite(look.hair,look.skin,look.cloak,+look.style,+look.face,gear.weapon||'steel',gear.level||1,gear.charm||'',gear.lining||0,gear.temper||0,false,false,0,0,0,0,blink,gear.job||'warrior',true,gear.worn||{})
+  return sprite(look.hair,look.skin,look.cloak,+look.style,modelFor(look),gear.weapon||'steel',gear.level||1,gear.charm||'',gear.lining||0,gear.temper||0,false,false,0,0,0,0,blink,gear.job||'warrior',true,gear.worn||{})
  }
- return {draw,bust}
+ return {draw,bust,models,modelFor}
 })();

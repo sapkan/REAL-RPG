@@ -1,0 +1,112 @@
+dialog.tree{
+ --brass:#e9be7a;--gleam:#fff0b9;--night:#091627;
+ isolation:isolate;position:fixed;font-size:clamp(16px,min(1.48vw,2.42dvh),24px);
+ width:min(52em,95vw);max-height:95dvh;padding:1.25em 1.5em .56em;
+ background:radial-gradient(ellipse at 50% 70%,#173147,transparent 70%),var(--night);
+ border:2px solid #edc88c;box-shadow:0 0 0 4px #0a101a,inset 0 0 0 4px #07101c,inset 0 0 0 5px #ac814b,0 14px 44px #000b
+}
+.tree::backdrop{background:#02091aab}
+.tree .treeSky{position:absolute;z-index:-1;left:6px;top:6px;width:calc(100% - 12px);height:14em;pointer-events:none}
+.tree h2{font:1.76em/1.2 Caps;text-align:center;color:#ffe5b2;letter-spacing:.035em;text-shadow:0 2px 2px #020914,0 0 .46em #01091c,0 0 .9em #000;margin:0}
+.tree .copy{margin:0;overflow:visible}
+.tree h3,.tree p{margin:0}
+.tree .close{top:.5em;right:.72em}
+#treeTop,#treeBottom{display:flex;justify-content:space-between;align-items:center}
+#treeTop{justify-content:center;gap:1.1em;margin:.28em auto 0;color:#fff6df;font-size:.98em;text-shadow:0 1px 2px #000,0 0 5px #000;line-height:1.7;background:linear-gradient(90deg,transparent 12%,#08172eb3 34% 66%,transparent 88%)}
+#treeTop b{color:#ffdf9d;font-weight:400}
+.treePips{display:flex;gap:.44em}
+.treePips i{display:block;width:.63em;height:.63em;transform:rotate(45deg);background:#101929;border:1px solid #af986f;box-shadow:0 1px 2px #000}
+.treePips .spent{background:#ffcb63;border-color:#ffecac;box-shadow:inset 0 0 0 1px #bd712e,0 0 .3em #edb35788}
+.treePips .available{background:#f4fbff;border-color:#fff;box-shadow:0 0 .42em #91daff}
+#grove{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative;margin:1.4em 0 .82em}
+#grove:before{content:'';position:absolute;top:-.67em;height:.66em;left:16.66%;right:16.66%;border:1px solid #d0a763;border-bottom:0;border-radius:.75em .75em 0 0;box-shadow:inset 0 1px #081729}
+#grove:after{content:'';position:absolute;top:-.92em;left:calc(50% - .24em);width:.45em;height:.45em;box-sizing:border-box;transform:rotate(45deg);background:#ffdd96;border:1px solid #ffe6ae;box-shadow:0 0 0 2px #624329,0 0 .7em #fec861}
+#grove section{min-width:0;position:relative;background:linear-gradient(180deg,#091326b3,color-mix(in srgb,var(--tone) 7%,#091627bb) 47%,transparent);border-inline:1px solid #bf9f6a26}
+#grove section+section{border-left:none}
+#grove h3{font:1em/2.14 Caps;color:var(--tone);text-align:center;text-shadow:0 1px 3px #091321;letter-spacing:.04em;background:linear-gradient(90deg,transparent,#0b172ae0 18%,#0b172ae0 82%,transparent);border-block:1px solid #a38c618c}
+#grove h3 small{font:.84em Body;color:#ced5dd;letter-spacing:0;margin-left:.38em;white-space:nowrap}
+#grove .lit h3 small{color:var(--gleam)}
+#grove button{
+ --path:#445469;--r:2.94em;display:flex;align-items:center;position:relative;isolation:isolate;
+ margin:0;background:none;gap:.92em;color:#f6e5c7;padding:0 .36em 0 12%;
+ border:none;height:4.38em;font:1em/1.16 Body;transition:background .15s
+}
+#grove button:before{content:'';position:absolute;left:calc(12% + var(--r) / 2 - 1px);bottom:calc(50% + var(--r) / 2);height:calc(100% - var(--r));width:3px;z-index:-1;background:var(--path);box-shadow:0 0 0 1px #061121}
+#grove button:first-of-type:before{height:calc(50% - var(--r) / 2)}
+#grove .ready,#grove .learned{--path:#e6b164}
+#grove .learned:before,#grove .ready:before{box-shadow:0 0 .45em #f8a3498c,inset 1px 0 #ffebac}
+#grove button:after{content:'';position:absolute;width:.44em;height:.44em;top:-.21em;left:calc(12% + var(--r) / 2 - .22em);transform:rotate(45deg);background:var(--path);box-shadow:0 0 0 1px #07101d}
+.talentOrb,#trait .crest{
+ position:relative;display:grid;place-items:center;flex:none;width:var(--r,3.5em);aspect-ratio:1;border-radius:50%;
+ border:2px solid #d3a769;background:radial-gradient(ellipse at 45% 25%,#40516a,#0b1322 78%);
+ box-shadow:0 0 0 2px #030b14,0 0 0 3px #745336,inset 0 0 0 2px #0d1b2c,inset 0 0 0 3px #997449,0 .24em .4em #040919
+}
+.talentOrb svg,#trait svg{width:76%;height:76%;filter:drop-shadow(0 1px 1px #0007)}
+#grove .learned .talentOrb{background:radial-gradient(ellipse at 50% 15%,color-mix(in srgb,var(--tone) 57%,#0d192e),#122334);border-color:#ffe1a2;box-shadow:0 0 0 2px #231720,0 0 0 3px #e19f4f,0 0 .88em #f7933559,inset 0 0 0 2px #141829}
+#grove .learned{color:#ffdda1}
+#grove .locked{color:#b4c3d4}
+#grove .locked svg{filter:saturate(.39);opacity:.77}
+#grove .locked .talentOrb{border-color:#5b7286;box-shadow:0 0 0 2px #080f1b,0 0 0 3px #354459,inset 0 0 0 2px #132135}
+#grove .crown .talentOrb{border-radius:24%}
+#grove .talentOrb small:not(:empty){display:grid;place-items:center;border:1px solid #ffffcb;background:#344760;color:#fffdf0;border-radius:50%;width:1.28em;height:1.28em;font:bold .85em/1 sans-serif;position:absolute;right:-.39em;bottom:-.15em;box-shadow:0 0 0 1px #081727}
+#grove .learned .talentOrb small{background:#efbb68;border-color:#ffe8a4;color:#142036}
+#grove button:hover{background:linear-gradient(90deg,transparent,#49688a38,transparent)}
+#grove button[aria-pressed=true]{background:linear-gradient(90deg,transparent,#fbb85e26 35%,transparent);color:#fff4cc}
+#grove button[aria-pressed=true] .talentOrb{outline:1px solid #ffdf86;outline-offset:.3em;filter:drop-shadow(0 0 .3em #ffae5366)}
+#grove button[aria-pressed=true] .talentName{text-decoration:underline;text-underline-offset:.32em;text-decoration-color:#a48453}
+#trait{display:flex;align-items:center;gap:1em;padding:.56em .87em;background:linear-gradient(90deg,#132239,#08121f 60%);border-block:1px solid #b8935c;min-height:6.92em}
+#trait h3{color:#ffe1a2;font:1.27em Title;line-height:1.14}
+#trait p{font:.95em/1.23 Body;color:#f1e3cb;margin-top:.16em}
+#trait small{color:#aec4dc;font:.73em Caps}
+#trait button{flex:none;margin:0 0 0 auto;width:9em;text-align:center;background:linear-gradient(#fdd88d,#d8954b);border:1px solid #ffeaac;box-shadow:inset 0 0 0 2px #ab652e,0 2px 4px #030819;color:#251625;font:1em Title;padding:.6em}
+#trait button:not(:disabled):hover{filter:brightness(1.14)}
+#trait button:disabled,#treeBottom button:disabled{cursor:default;background:none;color:#acbed2;box-shadow:none;border-color:transparent;font: .92em Body}
+#treeBottom button{margin:0;padding:.52em .5em;border:none;background:none;width:auto;color:#e8c58e;font:.94em Body}
+#treeBottom button:not(:disabled):hover{color:#ffedb5;text-decoration:underline}
+@media(max-width:760px){
+ dialog.tree{padding:1.12em .76em .3em;font-size:clamp(14px,min(3.97vw,2.2dvh),18px)}
+ .tree h2{font-size:1.33em}
+ .tree .treeSky{height:7.7em}
+ .tree .close{right:.52em}
+ #treeTop{gap:.6em;font-size:.88em}
+ .treePips{gap:.32em}
+ .treePips i{width:.46em;height:.46em}
+ #grove{margin:1.1em 0 .38em}
+ #grove h3{font-size:.91em;line-height:1.5;padding:.33em 0}
+ #grove h3 small{display:block;margin:0}
+ #grove button{--r:2.72em;flex-direction:column;gap:.46em;height:6em;justify-content:flex-start;text-align:center;font-size:.93em;padding:.73em 0 0}
+ #grove button:before,#grove button:first-of-type:before{left:calc(50% - 1px);top:0;height:.73em}
+ #grove button:after{left:calc(50% - .22em);top:.1em}
+ #grove .talentName{background:#101f31;padding:.05em .19em;line-height:1.07;position:relative}
+ #grove button[aria-pressed=true] .talentName{text-decoration:none;color:#ffdf95}
+ #trait{display:block;min-height:0;padding:.5em .6em}
+ #trait .crest{display:none}
+ #trait button{margin:.4em auto 0;width:100%;padding:.36em}
+ #trait h3{font-size:1.17em}
+}
+@media(max-height:700px) and (min-width:761px){
+ dialog.tree{font-size:15px;padding:.8em 1em .2em}
+ #grove button{height:3.92em;--r:2.62em}
+ #grove{margin-bottom:.38em}
+}
+@media(max-height:760px) and (max-width:760px){
+ #grove button{height:5.34em;padding-top:.55em}
+ #grove button:before,#grove button:first-of-type:before{height:.55em}
+ #grove .talentName{font-size:.94em}
+}
+/* Keep navigation within reach while the player scrolls through spells. */
+#box[open]:has(#abilities){display:flex;flex-direction:column;max-height:92dvh;width:min(94vw,49em);padding:1.16em 1.44em .8em}
+#box:has(#abilities) .copy{margin:0;overflow:auto;min-height:0;overscroll-behavior:contain}
+#box:has(#abilities)>button:not(.close){margin:.28em 0 0;padding:.37em;text-align:center}
+#abilities{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1.34em;line-height:1.25}
+#abilities>div,#abilities>aside{align-items:flex-start;margin:0;border-top:1px solid #9e815759;padding:.68em 0;font-size:.96em}
+#abilities>div img{flex:none}
+#abilities>div small{display:inline-block;margin-left:.32em;color:#b8dabd}
+#abilities>div.sealed small{color:#d7b489}
+#box #abilities .sealed img{opacity:.66;filter:saturate(.45)}
+#abilities>aside{color:#dbbf9c;padding-right:.55em}
+@media(max-width:760px){
+ #box[open]:has(#abilities){padding:1em .94em .69em}
+ #box:has(#abilities) h2{font-size:1.38em}
+ #abilities{grid-template-columns:1fr}
+}

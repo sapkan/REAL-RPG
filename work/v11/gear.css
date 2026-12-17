@@ -1,0 +1,111 @@
+dialog:has(.gearOverview){width:33em}
+.gearPortrait,.gearLine{display:flex;align-items:center;gap:.7em;text-align:left}
+.gearPortrait{padding:.3em 0 .65em;gap:.35em;margin-bottom:.45em;border-bottom:1px solid #94613d}
+.gearPortrait>div{flex:1;min-width:0}
+.gearPortrait img,.gearLine img{image-rendering:pixelated}
+.gearHero{width:38%;height:auto;object-fit:contain;background:radial-gradient(ellipse closest-side,#ebb15930,transparent)}
+.gearLine>img{width:3.1em;height:3.1em;flex:none}
+.gearLine>span{line-height:1.15}
+.gearLine small{display:inline-block;margin-top:.23em}
+.gearXP{height:.38em;background:#1b1422;border:1px solid #94613d;margin:.2em 0 .5em}
+.gearXP i{display:block;height:100%;background:linear-gradient(90deg,#8682da,#e4c2ff)}
+.gearStats{display:grid;grid-template-columns:1fr 1fr;column-gap:.3em;row-gap:.23em;font-size:.9em}
+.gearStats span{white-space:nowrap}
+dialog:has(.gearOverview) .copy{margin-bottom:.15em}
+@media(min-width:580px){
+dialog:has(.gearOverview) button:nth-of-type(n+3):not(.back,.close){display:inline-block;vertical-align:top;width:49%;text-align:center}
+dialog:has(.gearOverview) button:nth-of-type(2n+4):not(.back,.close){margin-left:2%}
+}
+@media(max-width:579px){
+dialog:has(.gearPortrait){padding:1em}
+.gearHero{width:33%}
+.gearPortrait .gearLine{display:block}
+.gearPortrait .gearLine>img{float:left;width:2.45em;height:2.45em;margin-right:.4em}
+.gearStats{font-size:.82em}
+}
+
+/* The travelling chest. Brass fittings, felt recesses and an engraved star chart. */
+dialog.backpack{
+ --rim:#b58a51;--brass:#ffdd97;--linen:#f4ecd5;
+ width:min(45em,94vw);max-width:96vw;max-height:94dvh;
+ color:var(--linen);font:clamp(16px,min(1.52vw,2.62dvh),23px)/1.21 Body,Georgia,serif;
+ padding:1em 1.3em 1.15em;background:radial-gradient(ellipse at 25% 30%,#193552,#101f34 57%,#091427);
+ border:2px solid var(--rim);border-radius:6px;
+ box-shadow:0 0 0 3px #14131b,0 0 0 4px #83603f,inset 0 0 0 4px #081323,inset 0 0 0 5px #906b41,0 12px 46px #0009;
+ touch-action:pan-y;scrollbar-color:#b68b53 #101f34
+}
+dialog.backpack::backdrop{background:#030815b8;backdrop-filter:blur(2px)}
+.backpack>.copy{overflow:visible;margin:0}
+.backpack h2{font:1.58em Title,Georgia,serif;color:var(--brass);margin:0 0 .48em;padding-bottom:.23em;position:relative;border-bottom:1px solid #ba915d80}
+.backpack h2:after{content:"◆";position:absolute;left:50%;bottom:0;transform:translate(-50%,50%);font-size:.4em;background:#152942;padding:0 .45em}
+.backpack .bagGold{position:absolute;top:1.34em;right:4em;color:#ffdb84;display:flex;align-items:center;gap:.3em}
+.backpack button{border-radius:2px;background:linear-gradient(#243952,#15263f);border:1px solid #99734b;color:var(--brass);padding:.35em .54em;margin:0;text-align:center}
+.backpack button:hover,.backpack button:focus-visible{background:#364960;border-color:#ffdf98;color:#fff5cf}
+.backpack button.close{top:1em;right:1.05em;width:1.45em;height:1.45em;font-size:1.12em;padding:0}
+.packLayout{display:grid;grid-template-columns:39% 1fr;gap:1.4em}
+.bagHero{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:.2em 1em 0 0;border-right:1px solid #c4985559}
+.bagHero strong{font:1.24em Title,Georgia,serif;overflow-wrap:anywhere;max-width:100%;color:var(--brass);text-align:center}
+.bagHero>span{margin:.14em 0}
+.bagExp{width:78%;height:.38em;background:#050c19;border:1px solid #8c795e;margin:.26em 0}
+.bagExp i{display:block;height:100%;background:linear-gradient(90deg,#317ba6,#8ee4ee)}
+.backpack small{color:#c8c8c2;font-size:.85em}
+.bagPicture{flex:1;display:grid;place-items:center;position:relative;min-height:9em;width:100%;background:radial-gradient(ellipse closest-side,#4c7388a6,#29496165 70%,transparent)}
+.bagPicture:before,.bagPicture:after{content:"";width:75%;aspect-ratio:1;position:absolute;border:1px solid #d7b86854;border-radius:50%}
+.bagPicture:after{width:70%;border:2px dotted #e3c38549}
+canvas#bagView{position:absolute;width:100%;height:100%;object-fit:contain;image-rendering:auto;z-index:1}
+.bagWorn,.bagStats{display:flex;width:100%;justify-content:space-evenly;text-align:center;align-items:center}
+.bagWorn>div{width:42%;display:grid;justify-items:center;gap:.19em}
+.bagStats{margin-top:.6em;padding-top:.52em;border-top:1px solid #99734570;flex-wrap:wrap}
+.bagStats span{display:flex;align-items:center;gap:.22em;white-space:nowrap}
+.bagBody{min-width:0}
+.bagBody header{display:flex;color:var(--brass);font:1em Title,Georgia,serif;justify-content:space-between;align-items:center;margin:.36em 0 .52em}
+.bagGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.38em}
+.backpack .Common{--tier:#c5ae8b}
+.backpack .Uncommon{--tier:#6ed9a4}
+.backpack .Rare{--tier:#66bcff}
+.backpack .Epic{--tier:#df99ff}
+.backpack .bagTile{position:relative;display:grid;place-items:center;width:100%;padding:0;aspect-ratio:1;border-radius:4px;border:1px solid var(--tier,#495362);box-shadow:0 0 0 2px #06101e,inset 0 0 0 2px #0004,inset 0 2px 7px #000b;background:radial-gradient(ellipse at center,#213650,#0a1929 90%)}
+.backpack .bagTile.vacant{background:linear-gradient(145deg,#0b1423,#17283f);box-shadow:inset 1px 2px 5px #0307149c,0 1px 1px #cdb26c22}
+.bagTile.vacant:after{content:"";width:12%;height:12%;border:1px solid #88949930;transform:rotate(45deg)}
+.backpack .bagWorn .bagTile{max-width:3.4em}
+.bagTile img{position:absolute;width:81%;height:81%;image-rendering:pixelated;object-fit:contain}
+.bagTile[data-pack=empty] img{opacity:.28;filter:grayscale(1)}
+.bagTile span{position:absolute;bottom:.05em;right:.16em;font:bold .87em Georgia;color:white;text-shadow:0 2px 2px #000,1px 0 2px #000,-1px 0 2px #000}
+.backpack .bagTile[aria-pressed=true]{background:radial-gradient(#896939a8,#142940);outline:2px solid #f2ca83;outline-offset:1px;box-shadow:0 0 10px #ffcf6866,inset 0 0 8px #ebce7644}
+#packCard{margin-top:.65em;padding:.63em .76em;background:linear-gradient(120deg,#081124db,#172940);border:1px solid #95784b;box-shadow:inset 3px 0 var(--tier);min-height:6.6em;font-size:.97em;line-height:1.23}
+.packTop{display:flex;align-items:center;justify-content:space-between;margin-bottom:.33em;gap:.5em}
+.packTop small{display:block;margin-top:.15em}
+.packTop strong{color:var(--tier);font-size:1.23em;font-weight:normal}
+.backpack #packAction{width:auto;min-width:4.6em;background:linear-gradient(#74502d,#45291f);color:#ffeab6;min-height:2.1em}
+.backpack #packAction:disabled{cursor:default;background:#1e2a3b;color:#bfc7d1}
+.bagLinks{display:flex;flex-wrap:wrap;gap:.32em;border-top:1px solid #b898626b;margin-top:.76em;padding-top:.72em}
+.backpack .bagLinks button{width:auto;flex:1 0 auto;min-height:2.36em;font-size:.95em}
+@media(max-width:690px){
+ dialog.backpack{font-size:clamp(15px,4.2vw,18px);width:94vw;padding:.79em .92em}
+ .backpack h2{font-size:1.35em}
+ .backpack button.close{top:.7em;right:.85em}
+ .backpack .bagGold{top:1em;right:3.4em}
+ .packLayout{display:block}
+ .bagHero{display:grid;grid-template-columns:29% 1fr 17% 17%;padding:0;gap:.12em;align-items:center;text-align:center;border-right:none}
+ .bagHero strong,.bagHero>span,.bagHero>small,.bagExp{grid-column:2;justify-self:center}
+ .bagHero strong{font-size:1em}
+ .bagHero>span,.bagHero>small{font-size:.8em}
+ .bagPicture{grid-row:1/5;grid-column:1;min-height:6.2em}
+ .bagWorn{display:contents}
+ .bagWorn>div{grid-row:1/5;grid-column:3;width:95%;font-size:.83em;gap:.4em}
+ .bagWorn>div+div{grid-column:4}
+ .bagStats{grid-column:1/-1;grid-row:5;margin:.24em 0;padding:.3em 0;border-bottom:1px solid #99734570}
+ .bagHero>small:last-child{grid-column:1/-1}
+ .bagExp{width:92%;margin:.08em 0}
+ .bagBody header{font-size:.9em;margin:.2em 0 .4em}
+ .bagGrid{gap:.34em}
+ #packCard{min-height:7em;font-size:1em}
+ .bagLinks{margin-top:.5em;padding-top:.46em}
+ .backpack .bagLinks button{min-height:2.55em;flex:1 1 30%;padding:.23em}
+}
+
+.backpack h2{text-align:left}
+@media(max-width:560px){.backpack .bagGold{position:static;justify-content:center;font-size:.94em;margin:-.3em 0 .35em}.backpack h2{text-align:center}}
+
+.packAttributes{display:flex;flex-wrap:wrap;gap:.15em .7em;font-size:.85em;margin-top:.45em;color:#eadabd}
+.packAttributes b{flex-basis:100%}
